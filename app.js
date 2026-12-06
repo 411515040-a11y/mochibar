@@ -605,7 +605,6 @@
     restingBattery: document.getElementById("restingBattery"),
     expandedBattery: document.getElementById("expandedBattery"),
     mochiBtnResting: document.getElementById("mochiBtnResting"),
-    mochiBtnExpanded: document.getElementById("mochiBtnExpanded"),
     slideTitle: document.getElementById("slideTitle"),
     subtleStatusToast: document.getElementById("subtleStatusToast"),
     statusDateTimeGroup: document.getElementById("statusDateTimeGroup"),
@@ -725,7 +724,7 @@
 
   function goToSlide(index) {
     activeSlide = ((index % 5) + 5) % 5;
-    el.slidesTrack.style.transform = `translateX(-${activeSlide * 20}%)`;
+    el.slidesTrack.style.transform = `translateX(-${activeSlide * 100}%)`;
     el.slideTitle.textContent = SLIDE_TITLES[activeSlide];
     el.paginationDots.forEach((dot, idx) => dot.classList.toggle("is-active", idx === activeSlide));
     el.dockBubbles.forEach((btn, idx) => btn.classList.toggle("is-active", idx === activeSlide));
@@ -763,7 +762,6 @@
   }
 
   el.mochiBtnResting.addEventListener("click", squishMochi);
-  el.mochiBtnExpanded.addEventListener("click", squishMochi);
 
   el.mochibar.addEventListener("mouseenter", () => {
     clearTimeout(hoverLeaveTimer);
@@ -1567,8 +1565,8 @@
     el.html.style.setProperty("--notch-blur", `${s.blur}px`);
 
     el.mochibar.classList.toggle("is-minimal", Boolean(s.minimalNotch));
+    el.mochibar.classList.toggle("no-mochi", !s.showMochi);
     el.mochiBtnResting.classList.toggle("is-hidden", !s.showMochi);
-    el.mochiBtnExpanded.classList.toggle("is-hidden", !s.showMochi);
     el.restingClock.style.display = s.showDateTime ? "" : "none";
     el.statusDateTimeGroup.classList.toggle("is-hidden", !s.showDateTime);
   }
