@@ -1,52 +1,37 @@
 /* ============================================================================
-   MochiBar — Client-Side Smart Dynamic Island Application
-   Zero-dependency vanilla JS:
-   1. Multinomial Naive Bayes Smart Router (alpha = 1) + Safe Math Parser
-   2. Web Audio API Offline Lo-Fi / Synth Engine + Synced Lyrics
-   3. Modular 2-Slot Widgets (World Clock, Sky Weather, Pomodoro, Calculator)
-   4. Nusa-Style Horizontal Sliding Views + Appearance Studio + Demo Dock
+   MochiBar — macOS / Nusa Notch Client-Side Application
+   Zero-dependency, silent smart routing, offline Web Audio synth & macOS modal
    ============================================================================ */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "mochibar_state_v1";
+  const STORAGE_KEY = "mochibar_nusa_v2";
+  const SLIDE_TITLES = ["Widgets", "Music", "TodoList", "Shelf", "Clipboard"];
 
   /* --------------------------------------------------------------------------
-     1. Safe Arithmetic Parser (Zero eval / Zero Function)
+     1. Safe Arithmetic Evaluator (Zero eval)
      -------------------------------------------------------------------------- */
   function isArithmeticExpression(raw) {
     const cleaned = raw.trim().replace(/=$/, "").trim();
     if (!cleaned || /[a-zA-Z_$]/.test(cleaned)) return false;
-    // Must contain at least one binary arithmetic operator and digits
     if (!/\d/.test(cleaned) || !/[+\-*/×÷^%]/.test(cleaned)) return false;
-    // Only allow numbers, operators, parentheses, spaces, decimal points
     if (!/^[\d\s+\-*/×÷^%().]+$/.test(cleaned)) return false;
     const res = evaluateArithmeticSafe(cleaned);
     return res !== null && Number.isFinite(res);
   }
 
   function evaluateArithmeticSafe(raw) {
-    const expr = String(raw)
-      .replace(/×/g, "*")
-      .replace(/÷/g, "/")
-      .replace(/=$/, "")
-      .trim();
-
+    const expr = String(raw).replace(/×/g, "*").replace(/÷/g, "/").replace(/=$/, "").trim();
     if (!expr || !/^[\d\s+\-*/^%().]+$/.test(expr)) return null;
 
-    // Tokenize numbers, operators, and parentheses
     const tokens = [];
     let i = 0;
     while (i < expr.length) {
       const ch = expr[i];
-      if (/\s/.test(ch)) {
-        i++;
-        continue;
-      }
+      if (/\s/.test(ch)) { i++; continue; }
       if (/\d|\./.test(ch)) {
-        let numStr = "";
-        let dots = 0;
+        let numStr = "", dots = 0;
         while (i < expr.length && /[\d.]/.test(expr[i])) {
           if (expr[i] === ".") dots++;
           if (dots > 1) return null;
@@ -84,11 +69,7 @@
     function parseTerm() {
       let left = parsePower();
       if (left === null) return null;
-      while (
-        peek() &&
-        peek().type === "op" &&
-        (peek().value === "*" || peek().value === "/" || peek().value === "%")
-      ) {
+      while (peek() && peek().type === "op" && (peek().value === "*" || peek().value === "/" || peek().value === "%")) {
         const op = consume().value;
         const right = parsePower();
         if (right === null) return null;
@@ -123,10 +104,7 @@
     function parsePrimary() {
       const tok = peek();
       if (!tok) return null;
-      if (tok.type === "num") {
-        consume();
-        return tok.value;
-      }
+      if (tok.type === "num") { consume(); return tok.value; }
       if (tok.type === "op" && tok.value === "(") {
         consume();
         const val = parseExpr();
@@ -137,90 +115,71 @@
       return null;
     }
 
-    const result = parseExpr();
-    if (result === null || pos !== tokens.length || !Number.isFinite(result)) return null;
-    return Math.round(result * 1e9) / 1e9;
+    const res = parseExpr();
+    if (res === null || pos !== tokens.length || !Number.isFinite(res)) return null;
+    return Math.round(res * 1e9) / 1e9;
   }
 
   /* --------------------------------------------------------------------------
-     2. Multinomial Naive Bayes Smart Router (~60 lines core classifier, alpha=1)
+     2. Silent Behind-the-Scenes Naive Bayes Router
      -------------------------------------------------------------------------- */
   const NB_CLASSES = ["TODO", "MUSIC", "SHELF", "CLIPBOARD"];
-
-  const NB_SEED_CORPUS = {
+  const NB_SEED = {
     TODO: [
       "finish ai slides before dec 21",
       "submit homework assignment tomorrow morning",
-      "buy groceries milk eggs matcha powder",
+      "buy groceries milk eggs matcha",
       "call advisor schedule meeting remind me",
-      "fix bug in navbar css before deadline",
-      "study chapter 5 linear algebra exam prep",
-      "email professor review project proposal today",
-      "clean desk pack bag pay rent",
-      "todo task checklist complete report friday"
+      "study chapter 5 exam prep deadline",
+      "todo task complete report friday"
     ],
     MUSIC: [
       "play chill matcha lofi beats",
       "listen to focus synth music track",
-      "midnight rain ambient sleep study audio",
-      "pause song next track volume up",
-      "play relaxing jazz piano playlist beats",
-      "start background music lofi chill vibes",
-      "switch to synthwave track lyrics",
-      "ambient rain sounds focus music play"
+      "midnight rain ambient study audio",
+      "play relaxing jazz piano playlist",
+      "start background music lofi chill"
     ],
     SHELF: [
       "https://ndhu.edu.tw/ai_lecture_notes.pdf",
       "https://arxiv.org/pdf/2401.12345.pdf",
-      "http://example.com/slides_week04.pptx",
       "lecture_notes.pdf dataset.csv archive.zip",
       "download syllabus document image.png report.docx",
-      "https://github.com/user/repo/archive/main.zip",
-      "save file pdf attachment presentation deck",
-      "paper.pdf screenshot.png audio_sample.wav"
+      "save file pdf attachment presentation"
     ],
     CLIPBOARD: [
       "const alpha = 1; // laplace smoothing",
       "function softmax(logits) { return probs; }",
-      "let result = array.map(x => x * 2);",
-      "import numpy as np from sklearn import naive_bayes",
-      "git commit -m 'update router' && git push",
-      "api_key_note: copy snippet paste code",
-      "console.log('hello mochibar'); // debug",
+      "git commit -m 'update' && git push",
+      "console.log('hello'); // debug",
       "SELECT * FROM users WHERE active = 1;"
     ]
   };
 
-  class MultinomialNaiveBayes {
+  class SilentNaiveBayes {
     constructor(classes, alpha = 1) {
       this.classes = classes;
-      this.alpha = alpha; // Laplace smoothing parameter
-      this.reset();
-    }
-
-    reset() {
-      this.docCounts = Object.fromEntries(this.classes.map((c) => [c, 0]));
-      this.wordCounts = Object.fromEntries(this.classes.map((c) => [c, {}]));
-      this.totalWords = Object.fromEntries(this.classes.map((c) => [c, 0]));
+      this.alpha = alpha;
+      this.docCounts = Object.fromEntries(classes.map((c) => [c, 0]));
+      this.wordCounts = Object.fromEntries(classes.map((c) => [c, {}]));
+      this.totalWords = Object.fromEntries(classes.map((c) => [c, 0]));
       this.vocab = new Set();
     }
 
-    // Tokenize words plus lightweight structural cues for URLs, file extensions & code
     tokenize(text) {
       const lower = text.toLowerCase();
       const tokens = lower.match(/[a-z0-9_]+/g) || [];
       if (/https?:\/\//i.test(lower)) tokens.push("__url__", "__url__");
-      if (/\.(pdf|docx?|pptx?|xlsx?|csv|zip|png|jpe?g|svg|txt|md)\b/i.test(lower)) {
-        tokens.push("__file_ext__", "__file_ext__");
+      if (/\.(pdf|docx?|pptx?|csv|zip|png|jpe?g|svg|txt|md)\b/i.test(lower)) {
+        tokens.push("__ext__", "__ext__");
       }
       if (/[{};]|=>|\/\/|\b(const|let|var|function|import|return|select|git)\b/i.test(lower)) {
-        tokens.push("__code_syntax__", "__code_syntax__");
+        tokens.push("__code__", "__code__");
       }
       return tokens;
     }
 
     train(text, label) {
-      if (!this.classes.includes(label)) return;
       const tokens = this.tokenize(text);
       this.docCounts[label] += 1;
       for (const tok of tokens) {
@@ -230,65 +189,56 @@
       }
     }
 
-    classify(text) {
+    predict(text) {
       const tokens = this.tokenize(text);
       const totalDocs = Object.values(this.docCounts).reduce((a, b) => a + b, 0) || 1;
       const vocabSize = Math.max(this.vocab.size, 1);
-      const logProbs = {};
+      let bestClass = this.classes[0];
+      let bestLog = -Infinity;
 
       for (const c of this.classes) {
-        // Prior log P(c) with Laplace smoothing across classes
         let logP = Math.log((this.docCounts[c] + this.alpha) / (totalDocs + this.alpha * this.classes.length));
         const denom = this.totalWords[c] + this.alpha * vocabSize;
         for (const tok of tokens) {
-          const count = this.wordCounts[c][tok] || 0;
-          logP += Math.log((count + this.alpha) / denom);
+          logP += Math.log(((this.wordCounts[c][tok] || 0) + this.alpha) / denom);
         }
-        logProbs[c] = logP;
+        if (logP > bestLog) {
+          bestLog = logP;
+          bestClass = c;
+        }
       }
-
-      // Numerically stable Softmax to convert log-probabilities -> percentages
-      const maxLog = Math.max(...Object.values(logProbs));
-      const exps = {};
-      let sumExp = 0;
-      for (const c of this.classes) {
-        exps[c] = Math.exp(logProbs[c] - maxLog);
-        sumExp += exps[c];
-      }
-
-      const probs = {};
-      let bestClass = this.classes[0];
-      for (const c of this.classes) {
-        probs[c] = exps[c] / sumExp;
-        if (probs[c] > probs[bestClass]) bestClass = c;
-      }
-      return { bestClass, confidence: probs[bestClass], probs, logProbs, tokens };
+      return bestClass;
     }
   }
 
+  const silentRouter = new SilentNaiveBayes(NB_CLASSES, 1);
+  for (const [cls, list] of Object.entries(NB_SEED)) {
+    list.forEach((sample) => silentRouter.train(sample, cls));
+  }
+
   /* --------------------------------------------------------------------------
-     3. Offline Web Audio API Ambient Lo-Fi / Synth Engine + Synced Lyrics
+     3. Offline Web Audio API Ambient Synth Engine (3 Tracks)
      -------------------------------------------------------------------------- */
   const TRACKS = [
     {
       id: "matcha-lofi",
       title: "Matcha Lo-Fi",
-      artist: "Mochi Synth Engine · 75 BPM",
+      subtitle: "Mochi Synth · 75 BPM",
       bpm: 75,
       duration: 48,
       type: "lofi",
       chords: [
-        [174.61, 220.0, 261.63, 329.63], // Fmaj7
-        [164.81, 196.0, 246.94, 293.66], // Em7
-        [146.83, 174.61, 220.0, 261.63], // Dm7
-        [130.81, 164.81, 196.0, 246.94]  // Cmaj7
+        [174.61, 220.0, 261.63, 329.63],
+        [164.81, 196.0, 246.94, 293.66],
+        [146.83, 174.61, 220.0, 261.63],
+        [130.81, 164.81, 196.0, 246.94]
       ],
       lyrics: [
         [0, "Steam rises slow from the porcelain cup"],
         [5, "Morning light settles on quiet keys"],
         [10, "Matcha whisked soft in a gentle swirl"],
         [15, "Tasks lined up easy, one breath at a time"],
-        [20, "Lo-fi chords drift through the dark glass bar"],
+        [20, "Lo-fi chords drift through the dark glass notch"],
         [26, "Mochi bobs along to the vinyl breeze"],
         [32, "No rush today, let the clock tick light"],
         [38, "Warm green mist and a steady mind"],
@@ -298,23 +248,23 @@
     {
       id: "focus-synth",
       title: "Focus Synth",
-      artist: "Mochi Synth Engine · 90 BPM",
+      subtitle: "Mochi Synth · 90 BPM",
       bpm: 90,
       duration: 42,
       type: "synth",
       chords: [
-        [220.0, 261.63, 329.63, 392.0],  // Am7
-        [174.61, 220.0, 261.63, 329.63], // Fmaj7
-        [130.81, 164.81, 196.0, 246.94], // Cmaj7
-        [196.0, 246.94, 293.66, 329.63]  // G6
+        [220.0, 261.63, 329.63, 392.0],
+        [174.61, 220.0, 261.63, 329.63],
+        [130.81, 164.81, 196.0, 246.94],
+        [196.0, 246.94, 293.66, 329.63]
       ],
       lyrics: [
         [0, "Pulse locks in on the midnight grid"],
-        [5, "Neon arpeggios climb step by step"],
+        [5, "Soft arpeggios climb step by step"],
         [10, "Deep in the flow, every thought aligns"],
-        [16, "Signals routed clean through Laplace space"],
-        [22, "Headband tied tight, eyes on the horizon"],
-        [28, "Soft analog waves keep the rhythm clear"],
+        [16, "Quiet clarity across the screen"],
+        [22, "Headband tied tight, steady pace ahead"],
+        [28, "Warm analog waves keep the rhythm clear"],
         [34, "Momentum builds in a weightless glide"],
         [38, "Stay locked in — next cycle begins"]
       ]
@@ -322,22 +272,22 @@
     {
       id: "midnight-rain",
       title: "Midnight Rain",
-      artist: "Mochi Synth Engine · 64 BPM",
+      subtitle: "Mochi Synth · 64 BPM",
       bpm: 64,
       duration: 45,
       type: "rain",
       chords: [
-        [146.83, 185.0, 220.0, 277.18],  // Dmaj7
-        [123.47, 146.83, 185.0, 220.0],  // Bm7
-        [196.0, 246.94, 293.66, 369.99], // Gmaj7
-        [110.0, 138.59, 164.81, 220.0]   // A6
+        [146.83, 185.0, 220.0, 277.18],
+        [123.47, 146.83, 185.0, 220.0],
+        [196.0, 246.94, 293.66, 369.99],
+        [110.0, 138.59, 164.81, 220.0]
       ],
       lyrics: [
         [0, "Silver raindrops tap the Hualien glass"],
         [6, "Distant harbor lights blur in the mist"],
         [12, "Soft felt notes echo across the room"],
         [18, "Night air cools down after a long day"],
-        [24, "Just the hush of rain and a glowing pill"],
+        [24, "Just the hush of rain and a quiet notch"],
         [30, "Let heavy thoughts wash down the pane"],
         [36, "Quiet harbor, steady breathing, peace"],
         [41, "Drifting softly under starless clouds..."]
@@ -345,15 +295,15 @@
     }
   ];
 
-  class OfflineSynthPlayer {
+  class OfflineAudioPlayer {
     constructor(onTick, onStateChange) {
       this.onTick = onTick;
       this.onStateChange = onStateChange;
       this.ctx = null;
       this.masterGain = null;
-      this.rainSource = null;
-      this.rainGain = null;
+      this.rainSrc = null;
       this.isPlaying = false;
+      this.hasStartedOnce = false;
       this.trackIndex = 0;
       this.currentTime = 0;
       this.volume = 0.65;
@@ -364,105 +314,93 @@
     ensureContext() {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return false;
+        if (!AudioCtx) return;
         this.ctx = new AudioCtx();
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = this.volume;
         this.masterGain.connect(this.ctx.destination);
       }
-      if (this.ctx.state === "suspended") {
-        this.ctx.resume().catch(() => {});
-      }
-      return true;
+      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
     }
 
-    setVolume(val) {
-      this.volume = Math.max(0, Math.min(1, Number(val)));
+    setVolume(v) {
+      this.volume = Math.max(0, Math.min(1, Number(v)));
       if (this.masterGain && this.ctx) {
         this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
       }
     }
 
-    startRainTexture() {
-      if (!this.ctx || this.rainSource) return;
-      const bufferSize = this.ctx.sampleRate * 2;
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.04 * white) / 1.04;
-        lastOut = data[i];
+    startRain() {
+      if (!this.ctx || this.rainSrc) return;
+      const len = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        data[i] = (last + 0.04 * w) / 1.04;
+        last = data[i];
       }
       const src = this.ctx.createBufferSource();
-      src.buffer = buffer;
+      src.buffer = buf;
       src.loop = true;
-
       const filter = this.ctx.createBiquadFilter();
       filter.type = "bandpass";
       filter.frequency.value = 1100;
-      filter.Q.value = 0.7;
-
-      const gain = this.ctx.createGain();
-      gain.gain.value = 0.12;
-
+      const g = this.ctx.createGain();
+      g.gain.value = 0.12;
       src.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
+      filter.connect(g);
+      g.connect(this.masterGain);
       src.start();
-      this.rainSource = src;
-      this.rainGain = gain;
+      this.rainSrc = src;
     }
 
-    stopRainTexture() {
-      if (this.rainSource) {
-        try {
-          this.rainSource.stop();
-          this.rainSource.disconnect();
-        } catch (_) {}
-        this.rainSource = null;
-        this.rainGain = null;
+    stopRain() {
+      if (this.rainSrc) {
+        try { this.rainSrc.stop(); this.rainSrc.disconnect(); } catch (_) {}
+        this.rainSrc = null;
       }
     }
 
-    playChord(freqs, durationSec, wave = "triangle", gainPeak = 0.09) {
+    playChord(freqs, dur, wave = "triangle", peak = 0.09) {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = wave === "sawtooth" ? 1350 : 1800;
-      filter.connect(this.masterGain);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = wave === "sawtooth" ? 1300 : 1800;
+      lp.connect(this.masterGain);
 
-      freqs.forEach((freq, idx) => {
+      freqs.forEach((f, idx) => {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.setValueAtTime(f, now);
         osc.detune.setValueAtTime((idx - 1.5) * 4, now);
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(gainPeak / freqs.length, now + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+        g.gain.exponentialRampToValueAtTime(peak / freqs.length, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         osc.connect(g);
-        g.connect(filter);
+        g.connect(lp);
         osc.start(now);
-        osc.stop(now + durationSec + 0.05);
+        osc.stop(now + dur + 0.04);
       });
     }
 
-    playPluck(freq, durationSec = 0.35, gainPeak = 0.08) {
+    playPluck(f, dur = 0.35, peak = 0.07) {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(f, now);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      g.gain.exponentialRampToValueAtTime(peak, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(g);
       g.connect(this.masterGain);
       osc.start(now);
-      osc.stop(now + durationSec + 0.03);
+      osc.stop(now + dur + 0.03);
     }
 
     playKick() {
@@ -473,7 +411,7 @@
       osc.type = "sine";
       osc.frequency.setValueAtTime(115, now);
       osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
-      g.gain.setValueAtTime(0.22, now);
+      g.gain.setValueAtTime(0.2, now);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
       osc.connect(g);
       g.connect(this.masterGain);
@@ -494,7 +432,7 @@
       hp.type = "highpass";
       hp.frequency.value = 6500;
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.045, now);
+      g.gain.setValueAtTime(0.04, now);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
       src.connect(hp);
       hp.connect(g);
@@ -502,7 +440,7 @@
       src.start(now);
     }
 
-    triggerBeatStep() {
+    triggerStep() {
       const track = TRACKS[this.trackIndex];
       const step = this.stepCount % 16;
       const chordIdx = Math.floor(this.stepCount / 16) % track.chords.length;
@@ -514,12 +452,10 @@
         if (step % 2 === 1) this.playHat();
         if (step === 4 || step === 12) this.playPluck(chord[2] * 2, 0.45, 0.05);
       } else if (track.type === "synth") {
-        if (step === 0) this.playChord(chord, 2.4, "sawtooth", 0.14);
-        const note = chord[step % chord.length] * (step % 8 < 4 ? 1 : 2);
-        this.playPluck(note, 0.28, 0.065);
+        if (step === 0) this.playChord(chord, 2.4, "sawtooth", 0.13);
+        this.playPluck(chord[step % chord.length] * (step % 8 < 4 ? 1 : 2), 0.28, 0.06);
         if (step % 4 === 0) this.playKick();
       } else {
-        // Midnight Rain
         if (step === 0 || step === 8) this.playChord(chord, 2.8, "sine", 0.18);
         if (step === 3 || step === 11 || step === 14) {
           this.playPluck(chord[(step + chordIdx) % chord.length] * 2, 0.9, 0.06);
@@ -532,26 +468,25 @@
       this.ensureContext();
       if (this.isPlaying) return;
       this.isPlaying = true;
+      this.hasStartedOnce = true;
       const track = TRACKS[this.trackIndex];
-      if (track.type === "rain") this.startRainTexture();
-      else this.stopRainTexture();
+      if (track.type === "rain") this.startRain();
+      else this.stopRain();
 
-      const stepMs = (60 / track.bpm / 2) * 1000; // eighth-note steps
-      let lastTick = performance.now();
-      let stepAccum = stepMs; // trigger immediately
+      const stepMs = (60 / track.bpm / 2) * 1000;
+      let last = performance.now();
+      let accum = stepMs;
 
       this.timer = setInterval(() => {
         const now = performance.now();
-        const dt = (now - lastTick) / 1000;
-        lastTick = now;
+        const dt = (now - last) / 1000;
+        last = now;
         this.currentTime += dt;
-        if (this.currentTime >= track.duration) {
-          this.currentTime = 0;
-        }
-        stepAccum += dt * 1000;
-        if (stepAccum >= stepMs) {
-          stepAccum %= stepMs;
-          this.triggerBeatStep();
+        if (this.currentTime >= track.duration) this.currentTime = 0;
+        accum += dt * 1000;
+        if (accum >= stepMs) {
+          accum %= stepMs;
+          this.triggerStep();
         }
         this.onTick(this.currentTime, track);
       }, 100);
@@ -564,7 +499,7 @@
       this.isPlaying = false;
       clearInterval(this.timer);
       this.timer = null;
-      this.stopRainTexture();
+      this.stopRain();
       this.onStateChange(false, TRACKS[this.trackIndex]);
     }
 
@@ -573,10 +508,10 @@
       else this.play();
     }
 
-    selectTrack(index, autoPlay = false) {
+    selectTrack(idx, autoPlay = false) {
       const wasPlaying = this.isPlaying;
       this.pause();
-      this.trackIndex = ((index % TRACKS.length) + TRACKS.length) % TRACKS.length;
+      this.trackIndex = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
       this.currentTime = 0;
       this.stepCount = 0;
       this.onTick(0, TRACKS[this.trackIndex]);
@@ -592,59 +527,39 @@
   }
 
   /* --------------------------------------------------------------------------
-     4. Application State & Persistence
+     4. State & Persistence
      -------------------------------------------------------------------------- */
-  const WORLD_CITIES = [
-    { id: "hualien", name: "Hualien", tz: "Asia/Taipei", code: "CST · UTC+8" },
-    { id: "jakarta", name: "Jakarta", tz: "Asia/Jakarta", code: "WIB · UTC+7" },
-    { id: "tokyo", name: "Tokyo", tz: "Asia/Tokyo", code: "JST · UTC+9" },
-    { id: "singapore", name: "Singapore", tz: "Asia/Singapore", code: "SGT · UTC+8" },
-    { id: "london", name: "London", tz: "Europe/London", code: "GMT/BST" },
-    { id: "newyork", name: "New York", tz: "America/New_York", code: "EST/EDT" }
+  const WIDGET_OPTIONS = [
+    { id: "world-clock", name: "World Clock", desc: "Hualien & Jakarta live clocks" },
+    { id: "weather", name: "Sky Weather", desc: "Hualien 22°C · Clear" },
+    { id: "pomodoro", name: "Pomodoro & Water", desc: "25:00 focus & hydration" },
+    { id: "calculator", name: "Mini Calculator", desc: "Compact arithmetic keypad" }
   ];
 
-  const WIDGET_META = [
-    { id: "world-clock", label: "World Clock" },
-    { id: "weather", label: "Sky Weather" },
-    { id: "pomodoro", label: "Pomodoro & Water" },
-    { id: "calculator", label: "Mini Calculator" }
+  const SKINS = [
+    { id: "black-sesame", name: "Black Sesame" },
+    { id: "frosted-acrylic", name: "Frosted Acrylic" },
+    { id: "matcha-mist", name: "Matcha Mist" },
+    { id: "sakura-mochi", name: "Sakura Mochi" }
   ];
-
-  const SKIN_LABELS = {
-    "black-sesame": "Black Sesame OLED",
-    "frosted-acrylic": "Frosted Acrylic",
-    "matcha-mist": "Matcha Mist",
-    "sakura-mochi": "Sakura Mochi"
-  };
 
   const DEFAULT_STATE = {
-    widgets: ["world-clock", "weather"],
-    worldCities: ["hualien", "jakarta"],
-    skyOverride: null, // null = auto by Hualien hour, or "morning" | "afternoon" | "night"
-    pomodoro: { remainingSec: 25 * 60, cups: 0 },
+    widgets: ["world-clock", "pomodoro"],
+    skyOverride: null,
+    pomodoro: { remainingSec: 25 * 60, sessionsDone: 1, cups: 0 },
     calc: { expr: "", result: "0" },
-    music: { trackIndex: 0, volume: 0.65 },
-    todos: [
-      { id: "t-seed-1", text: "Test MochiBar AI Quick-Drop router", done: false },
-      { id: "t-seed-2", text: "Hydrate 8 cups during study block", done: false }
-    ],
+    music: { trackIndex: 0, volume: 0.65, autoShowLyrics: false },
+    todos: [],
     shelf: [],
-    clipboard: [
-      {
-        id: "c-seed-1",
-        text: "P(c|x) ∝ P(c) · ∏ (count(w,c) + 1) / (N_c + |V|)",
-        time: "Saved snippet",
-        pinned: true
-      }
-    ],
-    appearance: {
-      shape: "island",
+    clipboard: [],
+    settings: {
+      notchSize: "100%", // Auto | 100% | 115% | 130%
+      minimalNotch: false,
+      showMochi: true,
+      showDateTime: true,
       skin: "black-sesame",
-      restingWidth: 320,
-      blur: 22,
-      minimalPill: false
-    },
-    nbRetrainLog: []
+      blur: 20
+    }
   };
 
   function loadState() {
@@ -658,7 +573,7 @@
         pomodoro: { ...DEFAULT_STATE.pomodoro, ...(parsed.pomodoro || {}) },
         calc: { ...DEFAULT_STATE.calc, ...(parsed.calc || {}) },
         music: { ...DEFAULT_STATE.music, ...(parsed.music || {}) },
-        appearance: { ...DEFAULT_STATE.appearance, ...(parsed.appearance || {}) }
+        settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
       };
     } catch (_) {
       return structuredClone(DEFAULT_STATE);
@@ -669,212 +584,187 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
-      // If quota exceeded (e.g. huge file preview), retry without heavy file previews
       try {
-        const lean = {
-          ...state,
-          shelf: state.shelf.map((f) => ({ ...f, dataUrl: undefined, textPreview: undefined }))
-        };
+        const lean = { ...state, shelf: state.shelf.map((f) => ({ ...f, dataUrl: undefined, textPreview: undefined })) };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(lean));
       } catch (_) {}
     }
   }
 
   const state = loadState();
-  const runtimeFileUrls = new Map(); // Non-persisted ObjectURLs for dropped local files
+  const runtimeFileUrls = new Map();
 
   /* --------------------------------------------------------------------------
-     5. Initialize Naive Bayes Classifier
-     -------------------------------------------------------------------------- */
-  const classifier = new MultinomialNaiveBayes(NB_CLASSES, 1);
-
-  function rebuildClassifier() {
-    classifier.reset();
-    for (const [cls, samples] of Object.entries(NB_SEED_CORPUS)) {
-      samples.forEach((sample) => classifier.train(sample, cls));
-    }
-    for (const entry of state.nbRetrainLog) {
-      classifier.train(entry.text, entry.cls);
-    }
-  }
-  rebuildClassifier();
-
-  /* --------------------------------------------------------------------------
-     6. DOM References
+     5. DOM Cache
      -------------------------------------------------------------------------- */
   const el = {
     html: document.documentElement,
     mochibar: document.getElementById("mochibar"),
-    barResting: document.getElementById("barResting"),
-    restingTime: document.getElementById("restingTime"),
-    restingLyric: document.getElementById("restingLyric"),
-    restingEq: document.getElementById("restingEq"),
-    restingTodoCount: document.getElementById("restingTodoCount"),
-    restingShelfCount: document.getElementById("restingShelfCount"),
-    expandedClock: document.getElementById("expandedClock"),
+    notchResting: document.getElementById("notchResting"),
+    restingClock: document.getElementById("restingClock"),
+    restingBattery: document.getElementById("restingBattery"),
+    expandedBattery: document.getElementById("expandedBattery"),
     mochiBtnResting: document.getElementById("mochiBtnResting"),
     mochiBtnExpanded: document.getElementById("mochiBtnExpanded"),
-    mochiStateBadge: document.getElementById("mochiStateBadge"),
-    quickDropForm: document.getElementById("quickDropForm"),
-    quickDropInput: document.getElementById("quickDropInput"),
-    aiMathToggle: document.getElementById("aiMathToggle"),
-    pinBarBtn: document.getElementById("pinBarBtn"),
-    aiToastBar: document.getElementById("aiToastBar"),
-    aiToastBadge: document.getElementById("aiToastBadge"),
-    aiToastDetail: document.getElementById("aiToastDetail"),
-    aiCorrectionChips: document.getElementById("aiCorrectionChips"),
-    aiMathDrawer: document.getElementById("aiMathDrawer"),
-    aiMathTokens: document.getElementById("aiMathTokens"),
-    aiProbGrid: document.getElementById("aiProbGrid"),
-    widgetSlot0: document.getElementById("widgetSlot0"),
-    widgetSlot1: document.getElementById("widgetSlot1"),
-    nusaTabs: Array.from(document.querySelectorAll(".nusa-tab")),
-    nusaNavIndicator: document.getElementById("nusaNavIndicator"),
+    slideTitle: document.getElementById("slideTitle"),
+    subtleStatusToast: document.getElementById("subtleStatusToast"),
+    statusDateTimeGroup: document.getElementById("statusDateTimeGroup"),
+    statusDateTime: document.getElementById("statusDateTime"),
+    smartPasteTrigger: document.getElementById("smartPasteTrigger"),
+    pinNotchBtn: document.getElementById("pinNotchBtn"),
+    arrowPrev: document.getElementById("arrowPrev"),
+    arrowNext: document.getElementById("arrowNext"),
     slidesTrack: document.getElementById("slidesTrack"),
-    navTodoBadge: document.getElementById("navTodoBadge"),
-    navShelfBadge: document.getElementById("navShelfBadge"),
-    navClipBadge: document.getElementById("navClipBadge"),
+    paginationDots: Array.from(document.querySelectorAll(".page-dot")),
+    dockBubbles: Array.from(document.querySelectorAll(".dock-bubble[data-slide]")),
+    openSettingsBtn: document.getElementById("openSettingsBtn"),
+    widgetsTwoCol: document.getElementById("widgetsTwoCol"),
     // Music
-    trackSelector: document.getElementById("trackSelector"),
-    trackTitle: document.getElementById("trackTitle"),
-    trackArtist: document.getElementById("trackArtist"),
-    vinylDisc: document.getElementById("vinylDisc"),
-    trackElapsed: document.getElementById("trackElapsed"),
-    trackDuration: document.getElementById("trackDuration"),
-    trackProgress: document.getElementById("trackProgress"),
-    playPauseBtn: document.getElementById("playPauseBtn"),
+    albumArtBox: document.getElementById("albumArtBox"),
+    lyricsToggleBtn: document.getElementById("lyricsToggleBtn"),
+    trackInfoView: document.getElementById("trackInfoView"),
+    syncedLyricsView: document.getElementById("syncedLyricsView"),
+    nusaTrackTitle: document.getElementById("nusaTrackTitle"),
+    nusaTrackSub: document.getElementById("nusaTrackSub"),
+    lyricsScroll: document.getElementById("lyricsScroll"),
+    scrubElapsed: document.getElementById("scrubElapsed"),
+    scrubRemaining: document.getElementById("scrubRemaining"),
+    musicScrub: document.getElementById("musicScrub"),
     prevTrackBtn: document.getElementById("prevTrackBtn"),
+    playPauseBtn: document.getElementById("playPauseBtn"),
     nextTrackBtn: document.getElementById("nextTrackBtn"),
+    volToggleBtn: document.getElementById("volToggleBtn"),
+    volPopover: document.getElementById("volPopover"),
     volumeSlider: document.getElementById("volumeSlider"),
-    lyricsViewport: document.getElementById("lyricsViewport"),
-    lyricsList: document.getElementById("lyricsList"),
-    // To-Do
-    todoForm: document.getElementById("todoForm"),
-    todoInput: document.getElementById("todoInput"),
-    todoSummary: document.getElementById("todoSummary"),
-    todoList: document.getElementById("todoList"),
-    clearDoneTodosBtn: document.getElementById("clearDoneTodosBtn"),
+    // Todo
+    todoBigCounter: document.getElementById("todoBigCounter"),
+    openAddTodoBtn: document.getElementById("openAddTodoBtn"),
+    toggleEditTodoBtn: document.getElementById("toggleEditTodoBtn"),
+    todoInlineForm: document.getElementById("todoInlineForm"),
+    todoInlineInput: document.getElementById("todoInlineInput"),
+    todoItemsScroll: document.getElementById("todoItemsScroll"),
     // Shelf
     shelfDropzone: document.getElementById("shelfDropzone"),
     shelfFileInput: document.getElementById("shelfFileInput"),
-    shelfBrowseBtn: document.getElementById("shelfBrowseBtn"),
-    clearShelfBtn: document.getElementById("clearShelfBtn"),
-    shelfList: document.getElementById("shelfList"),
+    shelfItemsScroll: document.getElementById("shelfItemsScroll"),
     // Clipboard
-    clipForm: document.getElementById("clipForm"),
-    clipInput: document.getElementById("clipInput"),
-    clearClipsBtn: document.getElementById("clearClipsBtn"),
-    clipList: document.getElementById("clipList"),
-    // Appearance
-    shapeControl: document.getElementById("shapeControl"),
-    skinControl: document.getElementById("skinControl"),
-    widthSlider: document.getElementById("widthSlider"),
-    widthVal: document.getElementById("widthVal"),
-    blurSlider: document.getElementById("blurSlider"),
-    blurVal: document.getElementById("blurVal"),
-    minimalPillToggle: document.getElementById("minimalPillToggle"),
+    smartDropForm: document.getElementById("smartDropForm"),
+    smartDropInput: document.getElementById("smartDropInput"),
+    clipItemsScroll: document.getElementById("clipItemsScroll"),
+    // Settings Modal
+    settingsOverlay: document.getElementById("settingsOverlay"),
+    settingsBackdrop: document.getElementById("settingsBackdrop"),
+    closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    settingsNavList: document.getElementById("settingsNavList"),
+    settingsHeading: document.getElementById("settingsHeading"),
+    settingsPane: document.getElementById("settingsPane"),
     // Preview Modal
-    previewModal: document.getElementById("previewModal"),
+    previewOverlay: document.getElementById("previewOverlay"),
     previewBackdrop: document.getElementById("previewBackdrop"),
     previewTitle: document.getElementById("previewTitle"),
     previewBody: document.getElementById("previewBody"),
     closePreviewBtn: document.getElementById("closePreviewBtn"),
-    // Demo Dock & Taskbar
-    demoDock: document.getElementById("demoDock"),
-    demoCollapseBtn: document.getElementById("demoCollapseBtn"),
-    taskbarSkinLabel: document.getElementById("taskbarSkinLabel"),
-    taskbarDate: document.getElementById("taskbarDate"),
-    taskbarClock: document.getElementById("taskbarClock")
+    // Demo Clips
+    demoClipsPill: document.getElementById("demoClipsPill"),
+    demoClipsMenu: document.getElementById("demoClipsMenu")
   };
 
   /* --------------------------------------------------------------------------
-     7. Bar Expansion, Sliding Track & Mochi Mascot States
+     6. Live Battery Ring (navigator.getBattery API with clean fallback)
+     -------------------------------------------------------------------------- */
+  function applyBatteryVisual(levelPct, charging) {
+    const clamped = Math.max(0, Math.min(100, Math.round(levelPct)));
+    const color = clamped <= 20 && !charging ? "#ff453a" : "#30d158";
+    [el.restingBattery, el.expandedBattery].forEach((ring) => {
+      ring.style.setProperty("--bat-pct", `${clamped}%`);
+      ring.style.setProperty("--bat-color", color);
+      ring.classList.toggle("is-charging", Boolean(charging));
+      ring.title = `Battery ${clamped}%${charging ? " (Charging)" : ""}`;
+    });
+  }
+
+  function initBattery() {
+    if (typeof navigator.getBattery === "function") {
+      navigator.getBattery()
+        .then((bat) => {
+          const sync = () => applyBatteryVisual(bat.level * 100, bat.charging);
+          sync();
+          bat.addEventListener("levelchange", sync);
+          bat.addEventListener("chargingchange", sync);
+        })
+        .catch(() => applyBatteryVisual(86, true));
+    } else {
+      applyBatteryVisual(86, true);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     7. Notch Expansion, Carousel, Mochi Mascot & Status Whisper
      -------------------------------------------------------------------------- */
   let isExpanded = false;
   let isPinned = false;
   let activeSlide = 0;
   let hoverLeaveTimer = null;
-  let thinkingTimer = null;
+  let toastTimer = null;
   let pomoRunning = false;
-  let pomoTimerId = null;
-  let lastRouteContext = null; // { text, currentClass, itemId, isMath }
+  let pomoInterval = null;
+  let todoEditMode = false;
+  let lyricsViewOpen = Boolean(state.music.autoShowLyrics);
 
-  function setExpanded(expand) {
-    isExpanded = expand;
-    el.mochibar.classList.toggle("is-expanded", expand);
-    el.mochibar.setAttribute("aria-expanded", String(expand));
+  function setExpanded(open) {
+    isExpanded = open;
+    el.mochibar.classList.toggle("is-expanded", open);
+    el.mochibar.setAttribute("aria-expanded", String(open));
   }
 
   function setPinned(pin) {
     isPinned = pin;
-    el.pinBarBtn.setAttribute("aria-pressed", String(pin));
+    el.pinNotchBtn.setAttribute("aria-pressed", String(pin));
     if (pin) setExpanded(true);
   }
 
   function goToSlide(index) {
-    activeSlide = Math.max(0, Math.min(4, index));
+    activeSlide = ((index % 5) + 5) % 5;
     el.slidesTrack.style.transform = `translateX(-${activeSlide * 20}%)`;
-    el.nusaNavIndicator.style.transform = `translateX(${activeSlide * 100}%)`;
-    el.nusaTabs.forEach((tab, idx) => {
-      const active = idx === activeSlide;
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
+    el.slideTitle.textContent = SLIDE_TITLES[activeSlide];
+    el.paginationDots.forEach((dot, idx) => dot.classList.toggle("is-active", idx === activeSlide));
+    el.dockBubbles.forEach((btn, idx) => btn.classList.toggle("is-active", idx === activeSlide));
   }
 
-  function updateMochiState(temporaryThinking = false) {
-    const svgs = document.querySelectorAll(".mochi-svg");
-    let stateClass = "state-idle";
-    let label = "Idle";
+  function showSubtleWhisper(msg) {
+    clearTimeout(toastTimer);
+    el.subtleStatusToast.textContent = msg;
+    el.subtleStatusToast.hidden = false;
+    toastTimer = setTimeout(() => {
+      el.subtleStatusToast.hidden = true;
+    }, 2000);
+  }
 
-    if (temporaryThinking) {
-      stateClass = "state-thinking";
-      label = "Thinking";
-    } else if (pomoRunning) {
-      stateClass = "state-focus";
-      label = "Focus";
-    } else if (musicPlayer.isPlaying) {
-      stateClass = "state-music";
-      label = "Listening";
-    }
+  function updateMochiState() {
+    const svgs = document.querySelectorAll(".mochi-svg");
+    let cls = "state-idle";
+    if (pomoRunning) cls = "state-focus";
+    else if (audioPlayer.isPlaying) cls = "state-music";
 
     svgs.forEach((svg) => {
-      svg.classList.remove("state-idle", "state-music", "state-focus", "state-thinking");
-      svg.classList.add(stateClass);
+      svg.classList.remove("state-idle", "state-music", "state-focus");
+      svg.classList.add(cls);
     });
-    el.mochiStateBadge.textContent = label;
   }
 
-  function triggerMochiThinking(durationMs = 850) {
-    clearTimeout(thinkingTimer);
-    updateMochiState(true);
-    thinkingTimer = setTimeout(() => updateMochiState(false), durationMs);
-  }
-
-  function triggerMochiSquish(e) {
+  function squishMochi(e) {
     if (e) e.stopPropagation();
-    const svgs = document.querySelectorAll(".mochi-svg");
-    svgs.forEach((svg) => {
+    document.querySelectorAll(".mochi-svg").forEach((svg) => {
       svg.classList.remove("is-squished");
-      void svg.offsetWidth; // restart CSS animation cleanly
+      void svg.offsetWidth;
       svg.classList.add("is-squished");
+      setTimeout(() => svg.classList.remove("is-squished"), 540);
     });
-    const prev = el.mochiStateBadge.textContent;
-    el.mochiStateBadge.textContent = "Squish!";
-    setTimeout(() => {
-      svgs.forEach((svg) => svg.classList.remove("is-squished"));
-      if (el.mochiStateBadge.textContent === "Squish!") {
-        updateMochiState(false);
-      } else {
-        el.mochiStateBadge.textContent = prev;
-      }
-    }, 580);
   }
 
-  el.mochiBtnResting.addEventListener("click", triggerMochiSquish);
-  el.mochiBtnExpanded.addEventListener("click", triggerMochiSquish);
+  el.mochiBtnResting.addEventListener("click", squishMochi);
+  el.mochiBtnExpanded.addEventListener("click", squishMochi);
 
-  // Hover & click behavior for MochiBar
   el.mochibar.addEventListener("mouseenter", () => {
     clearTimeout(hoverLeaveTimer);
     setExpanded(true);
@@ -883,40 +773,49 @@
   el.mochibar.addEventListener("mouseleave", () => {
     clearTimeout(hoverLeaveTimer);
     hoverLeaveTimer = setTimeout(() => {
-      const focusedInside = el.mochibar.contains(document.activeElement);
-      if (!isPinned && !focusedInside && !el.mochibar.classList.contains("is-dragover")) {
+      const hasFocus = el.mochibar.contains(document.activeElement);
+      if (!isPinned && !hasFocus && !el.mochibar.classList.contains("is-dragover")) {
         setExpanded(false);
       }
-    }, 260);
+    }, 240);
   });
 
-  el.barResting.addEventListener("click", (e) => {
+  el.notchResting.addEventListener("click", (e) => {
     if (e.target.closest(".mochi-btn")) return;
     setPinned(true);
     setExpanded(true);
   });
 
-  el.pinBarBtn.addEventListener("click", () => {
+  el.pinNotchBtn.addEventListener("click", () => {
     setPinned(!isPinned);
     if (!isPinned) setExpanded(false);
   });
 
-  // Click outside collapses when not hovered
+  el.smartPasteTrigger.addEventListener("click", () => {
+    setPinned(true);
+    setExpanded(true);
+    goToSlide(4);
+    setTimeout(() => el.smartDropInput.focus(), 90);
+  });
+
+  el.arrowPrev.addEventListener("click", () => goToSlide(activeSlide - 1));
+  el.arrowNext.addEventListener("click", () => goToSlide(activeSlide + 1));
+  el.paginationDots.forEach((d) => d.addEventListener("click", () => goToSlide(Number(d.dataset.slide))));
+  el.dockBubbles.forEach((b) => b.addEventListener("click", () => goToSlide(Number(b.dataset.slide))));
+
   document.addEventListener("mousedown", (e) => {
-    if (isExpanded && !el.mochibar.contains(e.target) && !e.target.closest(".demo-dock") && !e.target.closest(".preview-modal")) {
+    if (
+      isExpanded &&
+      !el.mochibar.contains(e.target) &&
+      !e.target.closest(".demo-clips-wrap") &&
+      !e.target.closest(".settings-overlay") &&
+      !e.target.closest(".preview-overlay")
+    ) {
       setPinned(false);
       setExpanded(false);
     }
   });
 
-  // Nusa nav tabs click
-  el.nusaTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      goToSlide(Number(tab.dataset.slide));
-    });
-  });
-
-  // Keyboard shortcuts: Ctrl + Space to toggle, Left/Right arrows to slide
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey && e.code === "Space") {
       e.preventDefault();
@@ -926,236 +825,162 @@
       } else {
         setPinned(true);
         setExpanded(true);
-        setTimeout(() => el.quickDropInput.focus(), 80);
       }
       return;
     }
 
     if (e.key === "Escape") {
-      if (!el.previewModal.hidden) {
-        closePreviewModal();
-        return;
-      }
-      if (isExpanded) {
-        setPinned(false);
-        setExpanded(false);
-      }
+      if (!el.settingsOverlay.hidden) { closeSettings(); return; }
+      if (!el.previewOverlay.hidden) { closePreview(); return; }
+      if (isExpanded) { setPinned(false); setExpanded(false); }
       return;
     }
 
-    const activeTag = document.activeElement ? document.activeElement.tagName : "";
-    const isTypingField = ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
-    if (isExpanded && !isTypingField && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      e.preventDefault();
-      goToSlide(activeSlide + (e.key === "ArrowRight" ? 1 : -1));
+    const activeTag = document.activeElement?.tagName || "";
+    if (isExpanded && el.settingsOverlay.hidden && !["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); goToSlide(activeSlide - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); goToSlide(activeSlide + 1); }
     }
   });
 
   /* --------------------------------------------------------------------------
-     8. Clock & Weather Time Helpers
+     8. Clocks & Time Helpers
      -------------------------------------------------------------------------- */
-  function formatTimeInZone(date, tz, withSeconds = false) {
+  function formatTimeInZone(date, tz) {
     try {
       return new Intl.DateTimeFormat("en-GB", {
         timeZone: tz,
         hour: "2-digit",
         minute: "2-digit",
-        ...(withSeconds ? { second: "2-digit" } : {}),
         hour12: false
       }).format(date);
     } catch (_) {
-      return "00:00";
+      return "21:05";
     }
   }
 
   function getHourInZone(date, tz) {
     try {
-      const h = new Intl.DateTimeFormat("en-GB", {
-        timeZone: tz,
-        hour: "2-digit",
-        hour12: false
-      }).format(date);
-      return Number(h) % 24;
+      return Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).format(date)) % 24;
     } catch (_) {
       return date.getHours();
     }
   }
 
-  function getSkyPeriod(hour) {
-    if (hour >= 5 && hour < 12) return "morning";
-    if (hour >= 12 && hour < 18) return "afternoon";
-    return "night";
-  }
-
   function updateClocks() {
     const now = new Date();
     const localHM = formatTimeInZone(now, Intl.DateTimeFormat().resolvedOptions().timeZone);
-    const localHMS = formatTimeInZone(now, Intl.DateTimeFormat().resolvedOptions().timeZone, true);
-    const dateStr = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    const wd = now.toLocaleDateString("en-GB", { weekday: "short" });
+    const day = now.getDate();
+    const mon = now.toLocaleDateString("en-GB", { month: "short" });
+    const yr = now.getFullYear();
 
-    el.restingTime.textContent = localHM;
-    el.expandedClock.textContent = `Hualien · ${formatTimeInZone(now, "Asia/Taipei")}`;
-    el.taskbarDate.textContent = dateStr;
-    el.taskbarClock.textContent = localHMS;
+    el.restingClock.textContent = localHM;
+    el.statusDateTime.textContent = `${wd} ${day} ${mon} ${yr} ${localHM}`;
 
-    // Live-update any rendered World Clock nodes without rebuilding select dropdowns
-    document.querySelectorAll("[data-clock-tz]").forEach((node) => {
-      const tz = node.dataset.clockTz;
-      const timeEl = node.querySelector(".clock-time-val");
-      const badgeEl = node.querySelector(".day-night-badge");
-      if (timeEl) timeEl.textContent = formatTimeInZone(now, tz);
-      if (badgeEl) {
-        const hr = getHourInZone(now, tz);
-        const isDay = hr >= 6 && hr < 18;
-        badgeEl.textContent = isDay ? "☀️" : "🌙";
-        badgeEl.title = isDay ? "Daytime" : "Nighttime";
-      }
+    document.querySelectorAll("[data-wc-tz]").forEach((node) => {
+      node.textContent = formatTimeInZone(now, node.dataset.wcTz);
     });
   }
 
   /* --------------------------------------------------------------------------
-     9. Modular '2-Slot' Glanceable Widgets
+     9. Slide 1: Borderless 2-Column Widgets (No Card Titles)
      -------------------------------------------------------------------------- */
-  function formatMMSS(totalSec) {
-    const m = Math.floor(totalSec / 60);
-    const s = Math.floor(totalSec % 60);
+  function formatMMSS(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
-  function renderWidgetHeader(slotIndex, widgetId) {
-    const options = WIDGET_META.map(
-      (w) => `<option value="${w.id}" ${w.id === widgetId ? "selected" : ""}>${w.label}</option>`
-    ).join("");
-    return `
-      <div class="widget-header">
-        <span class="widget-title">Slot ${slotIndex + 1}</span>
-        <select class="widget-swap-select" data-slot="${slotIndex}" aria-label="Swap Slot ${slotIndex + 1} widget">
-          ${options}
-        </select>
-      </div>
-    `;
-  }
-
-  function renderWorldClockBody() {
+  function renderWidgetCard(widgetId) {
     const now = new Date();
-    const cards = [0, 1]
-      .map((citySlot) => {
-        const cityId = state.worldCities[citySlot] || (citySlot === 0 ? "hualien" : "jakarta");
-        const city = WORLD_CITIES.find((c) => c.id === cityId) || WORLD_CITIES[citySlot];
-        const hr = getHourInZone(now, city.tz);
-        const isDay = hr >= 6 && hr < 18;
-        const opts = WORLD_CITIES.map(
-          (c) => `<option value="${c.id}" ${c.id === city.id ? "selected" : ""}>${c.name}</option>`
-        ).join("");
-        return `
-          <div class="clock-city-card" data-clock-tz="${city.tz}">
-            <div class="clock-city-top">
-              <select class="clock-city-select" data-city-slot="${citySlot}" aria-label="Select city ${citySlot + 1}">
-                ${opts}
-              </select>
-              <span class="day-night-badge" title="${isDay ? "Daytime" : "Nighttime"}">${isDay ? "☀️" : "🌙"}</span>
+    if (widgetId === "world-clock") {
+      const hualien = formatTimeInZone(now, "Asia/Taipei");
+      const jakarta = formatTimeInZone(now, "Asia/Jakarta");
+      return `
+        <div class="widget-card">
+          <div class="wc-stack">
+            <div class="wc-row">
+              <div>
+                <div class="wc-city">Hualien</div>
+                <div class="wc-offset">UTC+8</div>
+              </div>
+              <div class="wc-time" data-wc-tz="Asia/Taipei">${hualien}</div>
             </div>
-            <div class="clock-time-val">${formatTimeInZone(now, city.tz)}</div>
-            <div class="clock-tz-label">${city.code}</div>
-          </div>
-        `;
-      })
-      .join("");
-    return `<div class="world-clock-grid">${cards}</div>`;
-  }
-
-  function renderWeatherBody() {
-    const now = new Date();
-    const hualienHour = getHourInZone(now, "Asia/Taipei");
-    const period = state.skyOverride || getSkyPeriod(hualienHour);
-    const meta = {
-      morning: { label: "Morning", icon: "🌅", cond: "22°C · Clear" },
-      afternoon: { label: "Afternoon", icon: "☀️", cond: "22°C · Clear" },
-      night: { label: "Night", icon: "🌙", cond: "22°C · Clear" }
-    }[period];
-
-    return `
-      <div class="weather-card sky-${period}">
-        <div>
-          <div class="weather-temp">22°C</div>
-          <div class="weather-cond">${meta.cond}</div>
-          <div class="weather-loc">Hualien · ${meta.label} Sky</div>
-        </div>
-        <div class="weather-right">
-          <span style="font-size: 26px; line-height: 1;">${meta.icon}</span>
-          <button type="button" class="sky-cycle-btn" data-action="cycle-sky" title="Preview Morning / Afternoon / Night sky">
-            Sky: ${meta.label} ↻
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderPomodoroBody() {
-    const cups = Math.max(0, Math.min(8, state.pomodoro.cups || 0));
-    const pips = Array.from({ length: 8 }, (_, idx) => {
-      return `<span class="water-pip ${idx < cups ? "is-filled" : ""}"></span>`;
-    }).join("");
-
-    return `
-      <div class="pomo-hydro-wrap">
-        <div class="pomo-box">
-          <div class="pomo-timer">${formatMMSS(state.pomodoro.remainingSec)}</div>
-          <div class="pomo-actions">
-            <button type="button" class="mini-btn ${pomoRunning ? "is-active" : ""}" data-action="pomo-toggle">
-              ${pomoRunning ? "Pause" : "Start"}
-            </button>
-            <button type="button" class="mini-btn" data-action="pomo-reset" title="Reset 25:00">Reset</button>
+            <div class="wc-row">
+              <div>
+                <div class="wc-city">Jakarta</div>
+                <div class="wc-offset">UTC+7</div>
+              </div>
+              <div class="wc-time" data-wc-tz="Asia/Jakarta">${jakarta}</div>
+            </div>
           </div>
         </div>
-        <div class="hydro-box" data-action="water-add" title="Click to add a cup (right-click to reset)">
-          <div class="hydro-top">
-            <span>💧 Water</span>
-            <span>${cups}/8</span>
-          </div>
-          <div class="hydro-cups">${pips}</div>
-        </div>
-      </div>
-    `;
-  }
+      `;
+    }
 
-  function renderCalculatorBody() {
+    if (widgetId === "weather") {
+      const hr = getHourInZone(now, "Asia/Taipei");
+      const autoPeriod = hr >= 5 && hr < 12 ? "morning" : hr >= 12 && hr < 18 ? "afternoon" : "night";
+      const period = state.skyOverride || autoPeriod;
+      const icons = { morning: "🌅", afternoon: "☀️", night: "🌙" };
+      return `
+        <div class="widget-card sky-weather-card sky-${period}" data-action="cycle-sky" title="Click to preview time-of-day sky">
+          <div class="sky-top">
+            <div class="sky-temp">22°C</div>
+            <div class="sky-icon">${icons[period]}</div>
+          </div>
+          <div class="sky-bottom">
+            <div>
+              <div class="sky-city">Hualien</div>
+              <div class="sky-cond">Clear</div>
+            </div>
+            <span class="sky-cond" style="text-transform: capitalize;">${period}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (widgetId === "pomodoro") {
+      const bars = Array.from({ length: 4 }, (_, idx) => `<span class="pomo-bar ${idx < (state.pomodoro.sessionsDone % 5) ? "is-done" : ""}"></span>`).join("");
+      const dots = Array.from({ length: 8 }, (_, idx) => `<span class="water-dot ${idx < state.pomodoro.cups ? "is-filled" : ""}"></span>`).join("");
+      return `
+        <div class="widget-card nusa-pomo-card">
+          <div class="pomo-top-row">
+            <div class="pomo-big-time">${formatMMSS(state.pomodoro.remainingSec)}</div>
+            <button type="button" class="pomo-start-pill" data-action="pomo-toggle">${pomoRunning ? "Pause" : "Start"}</button>
+          </div>
+          <div class="pomo-session-bars">${bars}</div>
+          <div class="water-strip" data-action="water-add" title="Click to log water cup">
+            <span>💧 ${state.pomodoro.cups}/8</span>
+            <div class="water-dots">${dots}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Mini Calculator
     const keys = [
-      ["7", ""], ["8", ""], ["9", ""], ["÷", "key-op"], ["C", "key-clear"],
-      ["4", ""], ["5", ""], ["6", ""], ["×", "key-op"], ["⌫", ""],
-      ["1", ""], ["2", ""], ["3", ""], ["-", "key-op"], ["(", ""],
-      ["0", ""], [".", ""], ["=", "key-eq"], ["+", "key-op"], [")", ""]
+      ["7", ""], ["8", ""], ["9", ""], ["÷", "op"], ["C", "clr"],
+      ["4", ""], ["5", ""], ["6", ""], ["×", "op"], ["⌫", ""],
+      ["1", ""], ["2", ""], ["3", ""], ["-", "op"], ["(", ""],
+      ["0", ""], [".", ""], ["=", "eq"], ["+", "op"], [")", ""]
     ];
-    const buttons = keys
-      .map(([k, cls]) => `<button type="button" class="calc-key ${cls}" data-calc-key="${k}">${k}</button>`)
-      .join("");
-
     return `
-      <div class="calc-widget" tabindex="0" data-calc-widget="true" aria-label="Mini Calculator (supports keyboard input)">
-        <div class="calc-display">
-          <span class="calc-expr">${escapeHtml(state.calc.expr || "Ready")}</span>
-          <span class="calc-result">${escapeHtml(state.calc.result)}</span>
+      <div class="widget-card calc-card" tabindex="0" data-calc-widget="true">
+        <div class="calc-bar">
+          <span class="calc-expr">${escapeHtml(state.calc.expr || "")}</span>
+          <span class="calc-val">${escapeHtml(state.calc.result)}</span>
         </div>
-        <div class="calc-keypad">${buttons}</div>
+        <div class="calc-grid">
+          ${keys.map(([k, cls]) => `<button type="button" class="calc-btn ${cls}" data-calc-key="${k}">${k}</button>`).join("")}
+        </div>
       </div>
     `;
   }
 
-  function renderWidgetSlot(slotIndex) {
-    const container = slotIndex === 0 ? el.widgetSlot0 : el.widgetSlot1;
-    const widgetId = state.widgets[slotIndex];
-    let bodyHtml = "";
-    if (widgetId === "world-clock") bodyHtml = renderWorldClockBody();
-    else if (widgetId === "weather") bodyHtml = renderWeatherBody();
-    else if (widgetId === "pomodoro") bodyHtml = renderPomodoroBody();
-    else bodyHtml = renderCalculatorBody();
-
-    container.innerHTML = renderWidgetHeader(slotIndex, widgetId) + bodyHtml;
-  }
-
-  function renderAllWidgets() {
-    renderWidgetSlot(0);
-    renderWidgetSlot(1);
+  function renderWidgets() {
+    el.widgetsTwoCol.innerHTML = state.widgets.slice(0, 2).map((id) => renderWidgetCard(id)).join("");
   }
 
   function handleCalcKey(key) {
@@ -1168,307 +993,248 @@
     } else if (key === "=") {
       if (state.calc.expr) {
         const res = evaluateArithmeticSafe(state.calc.expr);
-        state.calc.result = res !== null ? String(res) : "Error";
+        state.calc.result = res !== null ? String(res) : "Err";
       }
     } else {
-      if (state.calc.result === "Error") state.calc.expr = "";
+      if (state.calc.result === "Err") state.calc.expr = "";
       state.calc.expr += key;
       const live = evaluateArithmeticSafe(state.calc.expr);
       if (live !== null) state.calc.result = String(live);
     }
     saveState();
-    renderWidgetIfMounted("calculator");
+    renderWidgets();
   }
-
-  function renderWidgetIfMounted(widgetId) {
-    state.widgets.forEach((id, idx) => {
-      if (id === widgetId) renderWidgetSlot(idx);
-    });
-  }
-
-  function highlightWidgetSlot(slotIndex) {
-    const node = slotIndex === 0 ? el.widgetSlot0 : el.widgetSlot1;
-    node.classList.add("is-highlighted");
-    setTimeout(() => node.classList.remove("is-highlighted"), 1300);
-  }
-
-  // Delegated events for both widget slots
-  [el.widgetSlot0, el.widgetSlot1].forEach((slotEl) => {
-    slotEl.addEventListener("change", (e) => {
-      if (e.target.matches(".widget-swap-select")) {
-        const idx = Number(e.target.dataset.slot);
-        state.widgets[idx] = e.target.value;
-        saveState();
-        renderAllWidgets();
-      } else if (e.target.matches(".clock-city-select")) {
-        const cSlot = Number(e.target.dataset.citySlot);
-        state.worldCities[cSlot] = e.target.value;
-        saveState();
-        renderWidgetIfMounted("world-clock");
-      }
-    });
-
-    slotEl.addEventListener("click", (e) => {
-      const actionBtn = e.target.closest("[data-action]");
-      if (actionBtn) {
-        const action = actionBtn.dataset.action;
-        if (action === "cycle-sky") {
-          const order = ["morning", "afternoon", "night", null];
-          const curIdx = order.indexOf(state.skyOverride);
-          state.skyOverride = order[(curIdx + 1) % order.length];
-          saveState();
-          renderWidgetIfMounted("weather");
-        } else if (action === "pomo-toggle") {
-          togglePomodoro();
-        } else if (action === "pomo-reset") {
-          stopPomodoro();
-          state.pomodoro.remainingSec = 25 * 60;
-          saveState();
-          renderWidgetIfMounted("pomodoro");
-        } else if (action === "water-add") {
-          state.pomodoro.cups = state.pomodoro.cups >= 8 ? 0 : state.pomodoro.cups + 1;
-          saveState();
-          renderWidgetIfMounted("pomodoro");
-        }
-        return;
-      }
-
-      const calcBtn = e.target.closest("[data-calc-key]");
-      if (calcBtn) {
-        handleCalcKey(calcBtn.dataset.calcKey);
-      }
-    });
-
-    slotEl.addEventListener("contextmenu", (e) => {
-      if (e.target.closest("[data-action='water-add']")) {
-        e.preventDefault();
-        state.pomodoro.cups = Math.max(0, (state.pomodoro.cups || 0) - 1);
-        saveState();
-        renderWidgetIfMounted("pomodoro");
-      }
-    });
-
-    slotEl.addEventListener("keydown", (e) => {
-      const calcWrap = e.target.closest("[data-calc-widget='true']");
-      if (!calcWrap) return;
-      const map = { "*": "×", "/": "÷", Enter: "=", Escape: "C", c: "C", C: "C", Backspace: "⌫" };
-      const key = map[e.key] || ( /^[0-9+\-.=()]$/.test(e.key) ? e.key : null );
-      if (key) {
-        e.preventDefault();
-        e.stopPropagation();
-        handleCalcKey(key);
-      }
-    });
-  });
 
   function togglePomodoro() {
     if (pomoRunning) {
-      stopPomodoro();
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      pomoInterval = null;
     } else {
       if (state.pomodoro.remainingSec <= 0) state.pomodoro.remainingSec = 25 * 60;
       pomoRunning = true;
-      updateMochiState(false);
-      pomoTimerId = setInterval(() => {
+      pomoInterval = setInterval(() => {
         state.pomodoro.remainingSec = Math.max(0, state.pomodoro.remainingSec - 1);
-        document.querySelectorAll(".pomo-timer").forEach((node) => {
-          node.textContent = formatMMSS(state.pomodoro.remainingSec);
+        document.querySelectorAll(".pomo-big-time").forEach((n) => {
+          n.textContent = formatMMSS(state.pomodoro.remainingSec);
         });
         if (state.pomodoro.remainingSec === 0) {
-          stopPomodoro();
+          pomoRunning = false;
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+          state.pomodoro.sessionsDone = (state.pomodoro.sessionsDone + 1) % 5;
+          updateMochiState();
+          renderWidgets();
         }
         saveState();
       }, 1000);
-      renderWidgetIfMounted("pomodoro");
     }
+    updateMochiState();
+    renderWidgets();
   }
 
-  function stopPomodoro() {
-    pomoRunning = false;
-    clearInterval(pomoTimerId);
-    pomoTimerId = null;
-    updateMochiState(false);
-    renderWidgetIfMounted("pomodoro");
-  }
+  el.widgetsTwoCol.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-action]");
+    if (act) {
+      const a = act.dataset.action;
+      if (a === "cycle-sky") {
+        const order = ["morning", "afternoon", "night", null];
+        state.skyOverride = order[(order.indexOf(state.skyOverride) + 1) % order.length];
+        saveState();
+        renderWidgets();
+      } else if (a === "pomo-toggle") {
+        togglePomodoro();
+      } else if (a === "water-add") {
+        state.pomodoro.cups = state.pomodoro.cups >= 8 ? 0 : state.pomodoro.cups + 1;
+        saveState();
+        renderWidgets();
+      }
+      return;
+    }
+    const calcBtn = e.target.closest("[data-calc-key]");
+    if (calcBtn) handleCalcKey(calcBtn.dataset.calcKey);
+  });
+
+  el.widgetsTwoCol.addEventListener("keydown", (e) => {
+    if (!e.target.closest("[data-calc-widget='true']")) return;
+    const map = { "*": "×", "/": "÷", Enter: "=", Escape: "C", c: "C", C: "C", Backspace: "⌫" };
+    const k = map[e.key] || (/^[0-9+\-.=()]$/.test(e.key) ? e.key : null);
+    if (k) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCalcKey(k);
+    }
+  });
 
   /* --------------------------------------------------------------------------
-     10. Slide 1: Music & Synced Lyrics
+     10. Slide 2: Nusa Music & Synced Lyrics Flip
      -------------------------------------------------------------------------- */
-  let currentLyricIndex = -1;
+  let currentLyricIdx = -1;
 
-  function renderTrackSelector() {
-    el.trackSelector.innerHTML = TRACKS.map(
-      (t, idx) =>
-        `<button type="button" class="track-pill ${idx === state.music.trackIndex ? "is-active" : ""}" data-track="${idx}">${escapeHtml(t.title)}</button>`
-    ).join("");
-  }
-
-  function renderLyricsForTrack(track) {
-    currentLyricIndex = -1;
-    el.lyricsList.innerHTML = track.lyrics
-      .map(
-        ([ts, line], idx) =>
-          `<div class="lyric-line" data-lyric-idx="${idx}" data-ts="${ts}">${escapeHtml(line)}</div>`
-      )
+  function renderLyricsLines(track) {
+    currentLyricIdx = -1;
+    el.lyricsScroll.innerHTML = track.lyrics
+      .map(([ts, text], idx) => `<div class="lyric-line" data-idx="${idx}" data-ts="${ts}">${escapeHtml(text)}</div>`)
       .join("");
   }
 
-  function updateSyncedLyrics(currentTime, track) {
-    let activeIdx = 0;
+  function updateLyricsScroll(time, track) {
+    let idx = 0;
     for (let i = 0; i < track.lyrics.length; i++) {
-      if (currentTime >= track.lyrics[i][0]) activeIdx = i;
+      if (time >= track.lyrics[i][0]) idx = i;
       else break;
     }
-
-    if (activeIdx !== currentLyricIndex) {
-      currentLyricIndex = activeIdx;
-      const lines = el.lyricsList.querySelectorAll(".lyric-line");
-      lines.forEach((lineEl, idx) => {
-        lineEl.classList.toggle("is-active", idx === activeIdx);
-        lineEl.classList.toggle("is-past", idx < activeIdx);
-      });
-      const activeNode = lines[activeIdx];
-      if (activeNode) {
-        const offsetTop = activeNode.offsetTop - el.lyricsViewport.clientHeight / 2 + activeNode.clientHeight / 2;
-        el.lyricsViewport.scrollTo({ top: Math.max(0, offsetTop), behavior: "smooth" });
+    if (idx !== currentLyricIdx) {
+      currentLyricIdx = idx;
+      const lines = el.lyricsScroll.querySelectorAll(".lyric-line");
+      lines.forEach((n, i) => n.classList.toggle("is-active", i === idx));
+      const active = lines[idx];
+      if (active && !el.syncedLyricsView.hidden) {
+        el.lyricsScroll.scrollTo({
+          top: Math.max(0, active.offsetTop - el.lyricsScroll.clientHeight / 2 + active.clientHeight / 2),
+          behavior: "smooth"
+        });
       }
-    }
-
-    const activeText = track.lyrics[activeIdx]?.[1] || "";
-    if (musicPlayer.isPlaying && activeText) {
-      el.restingLyric.textContent = `♪ ${activeText}`;
-      el.restingLyric.classList.add("is-visible");
-    } else {
-      el.restingLyric.classList.remove("is-visible");
     }
   }
 
-  const musicPlayer = new OfflineSynthPlayer(
+  function syncMusicFlip() {
+    el.lyricsToggleBtn.setAttribute("aria-pressed", String(lyricsViewOpen));
+    el.trackInfoView.hidden = lyricsViewOpen;
+    el.syncedLyricsView.hidden = !lyricsViewOpen;
+  }
+
+  const audioPlayer = new OfflineAudioPlayer(
     (time, track) => {
-      el.trackElapsed.textContent = formatMMSS(time);
-      el.trackDuration.textContent = formatMMSS(track.duration);
-      el.trackProgress.max = track.duration;
-      el.trackProgress.value = time;
-      updateSyncedLyrics(time, track);
+      el.scrubElapsed.textContent = formatMMSS(time);
+      el.scrubRemaining.textContent = `-${formatMMSS(Math.max(0, track.duration - time))}`;
+      el.musicScrub.max = track.duration;
+      el.musicScrub.value = time;
+      updateLyricsScroll(time, track);
     },
     (playing, track) => {
       el.playPauseBtn.querySelector(".icon-play").hidden = playing;
       el.playPauseBtn.querySelector(".icon-pause").hidden = !playing;
-      el.vinylDisc.classList.toggle("is-spinning", playing);
-      el.restingEq.classList.toggle("is-playing", playing);
-      el.trackTitle.textContent = track.title;
-      el.trackArtist.textContent = track.artist;
-      updateMochiState(false);
-      updateSyncedLyrics(musicPlayer.currentTime, track);
+      el.albumArtBox.classList.toggle("is-playing", playing);
+      el.nusaTrackTitle.textContent = playing || audioPlayer.hasStartedOnce ? track.title : "Not Playing";
+      el.nusaTrackSub.textContent = playing ? track.subtitle : `${track.title} · Ready`;
+      updateMochiState();
     }
   );
 
-  musicPlayer.trackIndex = state.music.trackIndex || 0;
-  musicPlayer.setVolume(state.music.volume ?? 0.65);
-  el.volumeSlider.value = musicPlayer.volume;
+  audioPlayer.trackIndex = state.music.trackIndex || 0;
+  audioPlayer.setVolume(state.music.volume ?? 0.65);
+  el.volumeSlider.value = audioPlayer.volume;
 
   function syncMusicUI() {
-    const track = TRACKS[musicPlayer.trackIndex];
-    el.trackTitle.textContent = track.title;
-    el.trackArtist.textContent = track.artist;
-    el.trackDuration.textContent = formatMMSS(track.duration);
-    el.trackElapsed.textContent = formatMMSS(musicPlayer.currentTime);
-    el.trackProgress.max = track.duration;
-    el.trackProgress.value = musicPlayer.currentTime;
-    renderTrackSelector();
-    renderLyricsForTrack(track);
-    updateSyncedLyrics(musicPlayer.currentTime, track);
+    const track = TRACKS[audioPlayer.trackIndex];
+    el.nusaTrackTitle.textContent = audioPlayer.isPlaying || audioPlayer.hasStartedOnce ? track.title : "Not Playing";
+    el.nusaTrackSub.textContent = audioPlayer.isPlaying ? track.subtitle : `${track.title} · Ready`;
+    el.scrubElapsed.textContent = formatMMSS(audioPlayer.currentTime);
+    el.scrubRemaining.textContent = `-${formatMMSS(Math.max(0, track.duration - audioPlayer.currentTime))}`;
+    el.musicScrub.max = track.duration;
+    el.musicScrub.value = audioPlayer.currentTime;
+    renderLyricsLines(track);
+    updateLyricsScroll(audioPlayer.currentTime, track);
+    syncMusicFlip();
   }
 
-  el.trackSelector.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-track]");
-    if (!btn) return;
-    const idx = Number(btn.dataset.track);
-    state.music.trackIndex = idx;
-    saveState();
-    musicPlayer.selectTrack(idx, true);
-    syncMusicUI();
+  el.lyricsToggleBtn.addEventListener("click", () => {
+    lyricsViewOpen = !lyricsViewOpen;
+    syncMusicFlip();
   });
 
-  el.playPauseBtn.addEventListener("click", () => musicPlayer.toggle());
+  el.playPauseBtn.addEventListener("click", () => audioPlayer.toggle());
   el.prevTrackBtn.addEventListener("click", () => {
-    const idx = (musicPlayer.trackIndex - 1 + TRACKS.length) % TRACKS.length;
-    state.music.trackIndex = idx;
+    state.music.trackIndex = (audioPlayer.trackIndex - 1 + TRACKS.length) % TRACKS.length;
     saveState();
-    musicPlayer.selectTrack(idx, true);
+    audioPlayer.selectTrack(state.music.trackIndex, true);
     syncMusicUI();
   });
   el.nextTrackBtn.addEventListener("click", () => {
-    const idx = (musicPlayer.trackIndex + 1) % TRACKS.length;
-    state.music.trackIndex = idx;
+    state.music.trackIndex = (audioPlayer.trackIndex + 1) % TRACKS.length;
     saveState();
-    musicPlayer.selectTrack(idx, true);
+    audioPlayer.selectTrack(state.music.trackIndex, true);
     syncMusicUI();
   });
-  el.trackProgress.addEventListener("input", (e) => {
-    musicPlayer.seek(Number(e.target.value));
+  el.musicScrub.addEventListener("input", (e) => audioPlayer.seek(Number(e.target.value)));
+  el.volToggleBtn.addEventListener("click", () => {
+    el.volPopover.hidden = !el.volPopover.hidden;
   });
   el.volumeSlider.addEventListener("input", (e) => {
     const v = Number(e.target.value);
     state.music.volume = v;
-    musicPlayer.setVolume(v);
+    audioPlayer.setVolume(v);
     saveState();
   });
-  el.lyricsList.addEventListener("click", (e) => {
+  el.lyricsScroll.addEventListener("click", (e) => {
     const line = e.target.closest("[data-ts]");
     if (!line) return;
-    musicPlayer.seek(Number(line.dataset.ts));
-    if (!musicPlayer.isPlaying) musicPlayer.play();
+    audioPlayer.seek(Number(line.dataset.ts));
+    if (!audioPlayer.isPlaying) audioPlayer.play();
   });
 
   /* --------------------------------------------------------------------------
-     11. Slide 2: To-Do List
+     11. Slide 3: TodoList (Nusa 2-Column Layout)
      -------------------------------------------------------------------------- */
   function addTodo(text) {
     const clean = text.trim();
-    if (!clean) return null;
-    const item = { id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text: clean, done: false };
-    state.todos.unshift(item);
+    if (!clean) return;
+    state.todos.unshift({ id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, text: clean, done: false });
     saveState();
     renderTodos();
-    return item.id;
   }
 
   function renderTodos() {
-    const activeCount = state.todos.filter((t) => !t.done).length;
-    const doneCount = state.todos.length - activeCount;
-    el.todoSummary.textContent = `${activeCount} active · ${doneCount} completed`;
-    el.navTodoBadge.textContent = String(activeCount);
-    el.restingTodoCount.querySelector("span").textContent = String(activeCount);
+    const done = state.todos.filter((t) => t.done).length;
+    const total = state.todos.length;
+    el.todoBigCounter.textContent = `${done}/${total}`;
+    el.toggleEditTodoBtn.classList.toggle("is-active", todoEditMode);
 
-    if (state.todos.length === 0) {
-      el.todoList.innerHTML = `<li class="empty-state">No tasks yet. Add one above or via AI Quick-Drop!</li>`;
+    if (total === 0) {
+      el.todoItemsScroll.innerHTML = `
+        <div class="todo-empty-state">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>No tasks.</span>
+        </div>
+      `;
       return;
     }
 
-    el.todoList.innerHTML = state.todos
+    el.todoItemsScroll.innerHTML = state.todos
       .map(
         (t) => `
-        <li class="list-item ${t.done ? "is-done" : ""}" data-id="${t.id}">
-          <label class="todo-check-label">
+        <div class="todo-row ${t.done ? "is-done" : ""}" data-id="${t.id}">
+          <label>
             <input type="checkbox" ${t.done ? "checked" : ""} />
-            <span class="todo-text">${escapeHtml(t.text)}</span>
+            <span>${escapeHtml(t.text)}</span>
           </label>
-          <div class="item-actions">
-            <button type="button" class="chip-btn is-danger" data-action="delete-todo">Delete</button>
-          </div>
-        </li>
+          ${todoEditMode ? `<button type="button" class="tiny-del-btn" data-action="del-todo">✕</button>` : ""}
+        </div>
       `
       )
       .join("");
   }
 
-  el.todoForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    addTodo(el.todoInput.value);
-    el.todoInput.value = "";
+  el.openAddTodoBtn.addEventListener("click", () => {
+    el.todoInlineForm.hidden = !el.todoInlineForm.hidden;
+    if (!el.todoInlineForm.hidden) el.todoInlineInput.focus();
   });
 
-  el.todoList.addEventListener("change", (e) => {
+  el.toggleEditTodoBtn.addEventListener("click", () => {
+    todoEditMode = !todoEditMode;
+    renderTodos();
+  });
+
+  el.todoInlineForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!el.todoInlineInput.value.trim()) return;
+    addTodo(el.todoInlineInput.value);
+    el.todoInlineInput.value = "";
+    el.todoInlineForm.hidden = true;
+  });
+
+  el.todoItemsScroll.addEventListener("change", (e) => {
     if (e.target.type !== "checkbox") return;
     const id = e.target.closest("[data-id]").dataset.id;
     const item = state.todos.find((t) => t.id === id);
@@ -1479,127 +1245,82 @@
     }
   });
 
-  el.todoList.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-action='delete-todo']");
-    if (!btn) return;
-    const id = btn.closest("[data-id]").dataset.id;
+  el.todoItemsScroll.addEventListener("click", (e) => {
+    const del = e.target.closest("[data-action='del-todo']");
+    if (!del) return;
+    const id = del.closest("[data-id]").dataset.id;
     state.todos = state.todos.filter((t) => t.id !== id);
     saveState();
     renderTodos();
   });
 
-  el.clearDoneTodosBtn.addEventListener("click", () => {
-    state.todos = state.todos.filter((t) => !t.done);
-    saveState();
-    renderTodos();
-  });
-
   /* --------------------------------------------------------------------------
-     12. Slide 3: File Shelf (Real File Drops + URLs)
+     12. Slide 4: File Shelf
      -------------------------------------------------------------------------- */
-  function formatBytes(bytes) {
-    if (bytes === null || bytes === undefined) return "URL Resource";
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  }
-
-  function detectBadge(name, mime = "") {
-    const ext = (name.split(".").pop() || "").toUpperCase();
+  function detectExt(name, mime = "") {
     if (/^https?:\/\//i.test(name)) {
-      const cleanPath = name.split("?")[0];
-      const urlExt = cleanPath.includes(".") ? cleanPath.split(".").pop().toUpperCase() : "LINK";
-      return urlExt.length <= 5 ? urlExt : "LINK";
+      const p = name.split("?")[0];
+      const ext = p.includes(".") ? p.split(".").pop().toUpperCase() : "LINK";
+      return ext.length <= 5 ? ext : "LINK";
     }
-    if (mime.startsWith("image/")) return ext || "IMG";
+    if (mime.startsWith("image/")) return "IMG";
+    const ext = (name.split(".").pop() || "").toUpperCase();
     return ext && ext.length <= 5 ? ext : "FILE";
   }
 
-  function addUrlToShelf(urlOrText) {
-    const clean = urlOrText.trim();
-    if (!clean) return null;
+  function addUrlToShelf(url) {
+    const clean = url.trim();
+    if (!clean) return;
     const name = clean.split("/").pop().split("?")[0] || clean;
-    const item = {
-      id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    state.shelf.unshift({
+      id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name,
       url: /^https?:\/\//i.test(clean) ? clean : null,
       rawText: clean,
-      size: null,
-      badge: detectBadge(clean),
-      addedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    };
-    state.shelf.unshift(item);
+      badge: detectExt(clean)
+    });
     saveState();
     renderShelf();
-    return item.id;
   }
 
-  function addLocalFilesToShelf(fileList) {
-    const files = Array.from(fileList || []);
-    if (!files.length) return;
-
-    files.forEach((file) => {
-      const id = `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const objUrl = URL.createObjectURL(file);
-      runtimeFileUrls.set(id, objUrl);
-
-      const item = {
-        id,
-        name: file.name,
-        size: file.size,
-        mime: file.type || "application/octet-stream",
-        badge: detectBadge(file.name, file.type),
-        addedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      };
-
-      // Persist small text or image previews if under ~120 KB
+  function addLocalFiles(fileList) {
+    Array.from(fileList || []).forEach((file) => {
+      const id = `s-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      runtimeFileUrls.set(id, URL.createObjectURL(file));
+      const entry = { id, name: file.name, mime: file.type, badge: detectExt(file.name, file.type) };
       if (file.size <= 120 * 1024) {
+        const reader = new FileReader();
         if (file.type.startsWith("image/")) {
-          const reader = new FileReader();
-          reader.onload = () => {
-            item.dataUrl = reader.result;
-            saveState();
-          };
+          reader.onload = () => { entry.dataUrl = reader.result; saveState(); };
           reader.readAsDataURL(file);
         } else if (file.type.startsWith("text/") || /\.(txt|md|json|js|css|html|csv|py)$/i.test(file.name)) {
-          const reader = new FileReader();
-          reader.onload = () => {
-            item.textPreview = String(reader.result).slice(0, 6000);
-            saveState();
-          };
+          reader.onload = () => { entry.textPreview = String(reader.result).slice(0, 6000); saveState(); };
           reader.readAsText(file);
         }
       }
-
-      state.shelf.unshift(item);
+      state.shelf.unshift(entry);
     });
-
     saveState();
     renderShelf();
   }
 
   function renderShelf() {
-    el.navShelfBadge.textContent = String(state.shelf.length);
-    el.restingShelfCount.querySelector("span").textContent = String(state.shelf.length);
-
     if (state.shelf.length === 0) {
-      el.shelfList.innerHTML = `<div class="empty-state">Shelf is empty. Drop files onto MochiBar or paste a URL above.</div>`;
+      el.shelfItemsScroll.innerHTML = `<div class="empty-compact">Shelf is empty</div>`;
       return;
     }
-
-    el.shelfList.innerHTML = state.shelf
+    el.shelfItemsScroll.innerHTML = state.shelf
       .map(
         (f) => `
-        <div class="list-item" data-id="${f.id}">
-          <span class="type-badge">${escapeHtml(f.badge)}</span>
-          <div class="file-meta">
-            <span class="file-name" title="${escapeHtml(f.url || f.name)}">${escapeHtml(f.name)}</span>
-            <span class="file-sub">${formatBytes(f.size)} · ${escapeHtml(f.addedAt)}</span>
+        <div class="compact-item-row" data-id="${f.id}">
+          <div class="compact-item-main" data-action="open-file" title="Click to preview">
+            <span class="item-ext-pill">${escapeHtml(f.badge)}</span>
+            <span class="item-title-txt">${escapeHtml(f.name)}</span>
           </div>
-          <div class="item-actions">
-            <button type="button" class="chip-btn" data-action="preview-file">Preview</button>
-            <button type="button" class="chip-btn" data-action="download-file">Save</button>
-            <button type="button" class="chip-btn is-danger" data-action="remove-file">✕</button>
+          <div class="item-btns">
+            <button type="button" class="mini-pill-act" data-action="copy-file">Copy</button>
+            <button type="button" class="mini-pill-act" data-action="save-file">Save</button>
+            <button type="button" class="mini-pill-act" data-action="del-file">✕</button>
           </div>
         </div>
       `
@@ -1607,58 +1328,57 @@
       .join("");
   }
 
-  function openPreviewModal(item) {
+  function openPreview(item) {
     el.previewTitle.textContent = item.name;
     const liveUrl = runtimeFileUrls.get(item.id) || item.dataUrl;
-
     if (item.url) {
-      el.previewBody.innerHTML = `
-        <p style="margin-bottom: 10px;">Stored URL / Reference:</p>
-        <pre>${escapeHtml(item.url)}</pre>
-        <p style="margin-top: 10px;"><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-strong);">Open resource in new tab ↗</a></p>
-      `;
+      el.previewBody.innerHTML = `<pre>${escapeHtml(item.url)}</pre><p style="margin-top:8px;"><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" style="color:#a78bfa;">Open link ↗</a></p>`;
     } else if (liveUrl && (item.mime || "").startsWith("image/")) {
       el.previewBody.innerHTML = `<img src="${liveUrl}" alt="${escapeHtml(item.name)}" />`;
     } else if (item.textPreview) {
       el.previewBody.innerHTML = `<pre>${escapeHtml(item.textPreview)}</pre>`;
-    } else if (liveUrl) {
-      el.previewBody.innerHTML = `<p>Binary file ready in session (${formatBytes(item.size)}, ${escapeHtml(item.mime || "file")}). Use <strong>Save</strong> to download a copy.</p>`;
     } else {
       el.previewBody.innerHTML = `<pre>${escapeHtml(item.rawText || item.name)}</pre>`;
     }
-    el.previewModal.hidden = false;
+    el.previewOverlay.hidden = false;
   }
 
-  function closePreviewModal() {
-    el.previewModal.hidden = true;
+  function closePreview() {
+    el.previewOverlay.hidden = true;
   }
 
-  el.closePreviewBtn.addEventListener("click", closePreviewModal);
-  el.previewBackdrop.addEventListener("click", closePreviewModal);
+  el.closePreviewBtn.addEventListener("click", closePreview);
+  el.previewBackdrop.addEventListener("click", closePreview);
 
-  el.shelfBrowseBtn.addEventListener("click", () => el.shelfFileInput.click());
+  el.shelfDropzone.addEventListener("click", () => el.shelfFileInput.click());
   el.shelfFileInput.addEventListener("change", (e) => {
-    addLocalFilesToShelf(e.target.files);
+    addLocalFiles(e.target.files);
     e.target.value = "";
   });
 
-  el.clearShelfBtn.addEventListener("click", () => {
-    runtimeFileUrls.forEach((u) => URL.revokeObjectURL(u));
-    runtimeFileUrls.clear();
-    state.shelf = [];
-    saveState();
-    renderShelf();
-  });
-
-  el.shelfList.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-action]");
-    if (!btn) return;
-    const id = btn.closest("[data-id]").dataset.id;
+  el.shelfItemsScroll.addEventListener("click", async (e) => {
+    const act = e.target.closest("[data-action]");
+    if (!act) return;
+    const id = act.closest("[data-id]").dataset.id;
     const item = state.shelf.find((f) => f.id === id);
     if (!item) return;
 
-    const action = btn.dataset.action;
-    if (action === "remove-file") {
+    const a = act.dataset.action;
+    if (a === "open-file") openPreview(item);
+    else if (a === "copy-file") {
+      await copyText(item.url || item.rawText || item.name);
+      showSubtleWhisper("Copied");
+    } else if (a === "save-file") {
+      const href = runtimeFileUrls.get(id) || item.dataUrl;
+      if (href) {
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = item.name;
+        link.click();
+      } else if (item.url) {
+        window.open(item.url, "_blank", "noopener,noreferrer");
+      }
+    } else if (a === "del-file") {
       if (runtimeFileUrls.has(id)) {
         URL.revokeObjectURL(runtimeFileUrls.get(id));
         runtimeFileUrls.delete(id);
@@ -1666,30 +1386,10 @@
       state.shelf = state.shelf.filter((f) => f.id !== id);
       saveState();
       renderShelf();
-    } else if (action === "preview-file") {
-      openPreviewModal(item);
-    } else if (action === "download-file") {
-      const href = runtimeFileUrls.get(id) || item.dataUrl;
-      if (href) {
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = item.name;
-        a.click();
-      } else if (item.url) {
-        window.open(item.url, "_blank", "noopener,noreferrer");
-      } else {
-        const blob = new Blob([item.rawText || item.name], { type: "text/plain" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${item.name}.txt`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
     }
   });
 
-  // Drag & Drop onto MochiBar OR Shelf Dropzone
+  // Global Notch File Drop
   let dragDepth = 0;
   el.mochibar.addEventListener("dragenter", (e) => {
     if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes("Files")) return;
@@ -1699,8 +1399,7 @@
     setExpanded(true);
   });
   el.mochibar.addEventListener("dragover", (e) => {
-    if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes("Files")) return;
-    e.preventDefault();
+    if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
   });
   el.mochibar.addEventListener("dragleave", () => {
     dragDepth = Math.max(0, dragDepth - 1);
@@ -1710,68 +1409,47 @@
     e.preventDefault();
     dragDepth = 0;
     el.mochibar.classList.remove("is-dragover");
-    el.shelfDropzone.classList.remove("is-dragover");
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      triggerMochiThinking(650);
-      addLocalFilesToShelf(e.dataTransfer.files);
+    if (e.dataTransfer?.files?.length) {
+      addLocalFiles(e.dataTransfer.files);
       setPinned(true);
       setExpanded(true);
-      goToSlide(2);
-      showToast("Mochi AI → File Shelf · 100%", `${e.dataTransfer.files.length} file(s) dropped`, "SHELF", null, false);
+      goToSlide(3);
+      showSubtleWhisper("Saved to Shelf");
     }
-  });
-
-  el.shelfDropzone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    el.shelfDropzone.classList.add("is-dragover");
-  });
-  el.shelfDropzone.addEventListener("dragleave", () => {
-    el.shelfDropzone.classList.remove("is-dragover");
   });
 
   /* --------------------------------------------------------------------------
-     13. Slide 4: Clipboard History
+     13. Slide 5: Clipboard & Silent Smart Routing
      -------------------------------------------------------------------------- */
   function addClip(text) {
     const clean = text.trim();
-    if (!clean) return null;
-    const item = {
-      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    if (!clean) return;
+    state.clipboard.unshift({
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       text: clean,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
       pinned: false
-    };
-    state.clipboard.unshift(item);
+    });
     saveState();
     renderClipboard();
-    return item.id;
-  }
-
-  function sortClipboard() {
-    state.clipboard.sort((a, b) => Number(b.pinned) - Number(a.pinned));
   }
 
   function renderClipboard() {
-    sortClipboard();
-    el.navClipBadge.textContent = String(state.clipboard.length);
-
+    state.clipboard.sort((a, b) => Number(b.pinned) - Number(a.pinned));
     if (state.clipboard.length === 0) {
-      el.clipList.innerHTML = `<div class="empty-state">Clipboard history is empty. Paste or save code snippets here.</div>`;
+      el.clipItemsScroll.innerHTML = `<div class="empty-compact">No clipboard items yet</div>`;
       return;
     }
-
-    el.clipList.innerHTML = state.clipboard
+    el.clipItemsScroll.innerHTML = state.clipboard
       .map(
         (c) => `
-        <div class="list-item" data-id="${c.id}">
-          <div class="clip-meta">
-            <span class="clip-text" title="${escapeHtml(c.text)}">${escapeHtml(c.text)}</span>
-            <span class="clip-time">${escapeHtml(c.time)}</span>
+        <div class="compact-item-row" data-id="${c.id}">
+          <div class="compact-item-main" data-action="copy-clip" title="${escapeHtml(c.text)}">
+            <span class="item-title-txt">${escapeHtml(c.text)}</span>
           </div>
-          <div class="item-actions">
-            <button type="button" class="chip-btn" data-action="copy-clip">Copy</button>
-            <button type="button" class="chip-btn ${c.pinned ? "is-pinned" : ""}" data-action="pin-clip">${c.pinned ? "Pinned" : "Pin"}</button>
-            <button type="button" class="chip-btn is-danger" data-action="del-clip">✕</button>
+          <div class="item-btns">
+            <button type="button" class="mini-pill-act" data-action="copy-clip">Copy</button>
+            <button type="button" class="mini-pill-act ${c.pinned ? "is-pinned" : ""}" data-action="pin-clip">${c.pinned ? "Pinned" : "Pin"}</button>
+            <button type="button" class="mini-pill-act" data-action="del-clip">✕</button>
           </div>
         </div>
       `
@@ -1779,52 +1457,96 @@
       .join("");
   }
 
-  el.clipForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    addClip(el.clipInput.value);
-    el.clipInput.value = "";
-  });
+  async function copyText(str) {
+    try {
+      await navigator.clipboard.writeText(str);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+  }
 
-  el.clearClipsBtn.addEventListener("click", () => {
-    state.clipboard = state.clipboard.filter((c) => c.pinned);
-    saveState();
-    renderClipboard();
-  });
-
-  el.clipList.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-action]");
-    if (!btn) return;
-    const id = btn.closest("[data-id]").dataset.id;
+  el.clipItemsScroll.addEventListener("click", async (e) => {
+    const act = e.target.closest("[data-action]");
+    if (!act) return;
+    const id = act.closest("[data-id]").dataset.id;
     const item = state.clipboard.find((c) => c.id === id);
     if (!item) return;
 
-    const action = btn.dataset.action;
-    if (action === "copy-clip") {
-      try {
-        await navigator.clipboard.writeText(item.text);
-      } catch (_) {
-        const ta = document.createElement("textarea");
-        ta.value = item.text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-      }
-      const prev = btn.textContent;
-      btn.textContent = "Copied!";
-      setTimeout(() => (btn.textContent = prev), 1000);
-    } else if (action === "pin-clip") {
+    const a = act.dataset.action;
+    if (a === "copy-clip") {
+      await copyText(item.text);
+      showSubtleWhisper("Copied");
+    } else if (a === "pin-clip") {
       item.pinned = !item.pinned;
       saveState();
       renderClipboard();
-    } else if (action === "del-clip") {
+    } else if (a === "del-clip") {
       state.clipboard = state.clipboard.filter((c) => c.id !== id);
       saveState();
       renderClipboard();
     }
   });
 
-  // Log copy events inside the simulated desktop
+  function routeSmartInput(raw) {
+    const text = raw.trim();
+    if (!text) return;
+
+    setPinned(true);
+    setExpanded(true);
+
+    if (isArithmeticExpression(text)) {
+      const cleanExpr = text.replace(/=$/, "").trim();
+      const val = evaluateArithmeticSafe(cleanExpr);
+      state.calc.expr = cleanExpr;
+      state.calc.result = String(val);
+      if (!state.widgets.includes("calculator")) state.widgets[1] = "calculator";
+      saveState();
+      renderWidgets();
+      goToSlide(0);
+      showSubtleWhisper(`= ${val}`);
+      return;
+    }
+
+    const target = silentRouter.predict(text);
+    if (target === "TODO") {
+      addTodo(text);
+      goToSlide(2);
+      showSubtleWhisper("Added to TodoList");
+    } else if (target === "MUSIC") {
+      const lower = text.toLowerCase();
+      let idx = audioPlayer.trackIndex;
+      if (lower.includes("matcha") || lower.includes("lofi")) idx = 0;
+      else if (lower.includes("synth") || lower.includes("focus")) idx = 1;
+      else if (lower.includes("rain") || lower.includes("midnight")) idx = 2;
+      state.music.trackIndex = idx;
+      saveState();
+      audioPlayer.selectTrack(idx, true);
+      syncMusicUI();
+      goToSlide(1);
+      showSubtleWhisper(`Playing ${TRACKS[idx].title}`);
+    } else if (target === "SHELF") {
+      addUrlToShelf(text);
+      goToSlide(3);
+      showSubtleWhisper("Saved to Shelf");
+    } else {
+      addClip(text);
+      goToSlide(4);
+      showSubtleWhisper("Saved to Clipboard");
+    }
+  }
+
+  el.smartDropForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!el.smartDropInput.value.trim()) return;
+    routeSmartInput(el.smartDropInput.value);
+    el.smartDropInput.value = "";
+  });
+
   document.addEventListener("copy", () => {
     const sel = window.getSelection()?.toString().trim();
     if (sel && (!state.clipboard[0] || state.clipboard[0].text !== sel)) {
@@ -1833,250 +1555,262 @@
   });
 
   /* --------------------------------------------------------------------------
-     14. Slide 5: Appearance Studio
+     14. macOS-Style Settings Modal & Live Visual Settings
      -------------------------------------------------------------------------- */
-  function applyAppearance() {
-    const a = state.appearance;
-    el.html.setAttribute("data-shape", a.shape);
-    el.html.setAttribute("data-skin", a.skin);
-    el.html.style.setProperty("--bar-resting-width", `${a.restingWidth}px`);
-    el.html.style.setProperty("--bar-blur", `${a.blur}px`);
-    el.mochibar.classList.toggle("is-minimal", Boolean(a.minimalPill));
+  let activeSettingsTab = "general";
 
-    el.widthSlider.value = a.restingWidth;
-    el.widthVal.textContent = `${a.restingWidth}px`;
-    el.blurSlider.value = a.blur;
-    el.blurVal.textContent = `${a.blur}px`;
-    el.minimalPillToggle.checked = Boolean(a.minimalPill);
-    el.taskbarSkinLabel.textContent = SKIN_LABELS[a.skin] || a.skin;
+  function applySettings() {
+    const s = state.settings;
+    const scaleMap = { Auto: 1, "100%": 1, "115%": 1.15, "130%": 1.3 };
+    el.html.setAttribute("data-skin", s.skin);
+    el.html.style.setProperty("--notch-scale", String(scaleMap[s.notchSize] || 1));
+    el.html.style.setProperty("--notch-blur", `${s.blur}px`);
 
-    el.shapeControl.querySelectorAll(".seg-btn").forEach((b) => {
-      b.classList.toggle("is-active", b.dataset.shape === a.shape);
-    });
-    el.skinControl.querySelectorAll(".skin-btn").forEach((b) => {
-      b.classList.toggle("is-active", b.dataset.skin === a.skin);
-    });
+    el.mochibar.classList.toggle("is-minimal", Boolean(s.minimalNotch));
+    el.mochiBtnResting.classList.toggle("is-hidden", !s.showMochi);
+    el.mochiBtnExpanded.classList.toggle("is-hidden", !s.showMochi);
+    el.restingClock.style.display = s.showDateTime ? "" : "none";
+    el.statusDateTimeGroup.classList.toggle("is-hidden", !s.showDateTime);
   }
 
-  el.shapeControl.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-shape]");
-    if (!btn) return;
-    state.appearance.shape = btn.dataset.shape;
-    saveState();
-    applyAppearance();
-  });
+  function renderSettingsPane() {
+    const s = state.settings;
+    const titles = {
+      general: "General",
+      appearance: "Appearance",
+      widgets: "Widgets",
+      music: "Music & Lyrics",
+      about: "About"
+    };
+    el.settingsHeading.textContent = titles[activeSettingsTab];
 
-  el.skinControl.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-skin]");
-    if (!btn) return;
-    state.appearance.skin = btn.dataset.skin;
-    saveState();
-    applyAppearance();
-  });
-
-  el.widthSlider.addEventListener("input", (e) => {
-    state.appearance.restingWidth = Number(e.target.value);
-    saveState();
-    applyAppearance();
-  });
-
-  el.blurSlider.addEventListener("input", (e) => {
-    state.appearance.blur = Number(e.target.value);
-    saveState();
-    applyAppearance();
-  });
-
-  el.minimalPillToggle.addEventListener("change", (e) => {
-    state.appearance.minimalPill = e.target.checked;
-    saveState();
-    applyAppearance();
-  });
-
-  /* --------------------------------------------------------------------------
-     15. AI Smart Router Execution, Math Inspector & Correction Chips
-     -------------------------------------------------------------------------- */
-  const CLASS_META = {
-    TODO: { label: "To-Do", slide: 1 },
-    MUSIC: { label: "Music", slide: 0 },
-    SHELF: { label: "File Shelf", slide: 2 },
-    CLIPBOARD: { label: "Clipboard", slide: 3 }
-  };
-
-  function showToast(badgeText, detailText, activeClass, rawText, showCorrections = true) {
-    el.aiToastBadge.textContent = badgeText;
-    el.aiToastDetail.textContent = detailText;
-    el.aiToastBar.hidden = false;
-    el.aiCorrectionChips.hidden = !showCorrections;
-    el.aiCorrectionChips.querySelectorAll(".corr-chip").forEach((chip) => {
-      chip.classList.toggle("is-selected", chip.dataset.class === activeClass);
-    });
-  }
-
-  function renderAIMathDrawer(result) {
-    if (!result) return;
-    el.aiMathTokens.textContent = `Tokens (${result.tokens.length}): [${result.tokens.slice(0, 8).join(", ")}${result.tokens.length > 8 ? ", …" : ""}]`;
-    el.aiProbGrid.innerHTML = NB_CLASSES.map((cls) => {
-      const pct = (result.probs[cls] * 100).toFixed(1);
-      return `
-        <div class="prob-row">
-          <div class="prob-row-top">
-            <span>${CLASS_META[cls].label} (${cls})</span>
-            <strong>${pct}%</strong>
+    if (activeSettingsTab === "general") {
+      const sizes = ["Auto", "100%", "115%", "130%"];
+      el.settingsPane.innerHTML = `
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Notch Size</div>
+            <div class="setting-sub">Scale notch footprint</div>
           </div>
-          <div class="prob-track">
-            <div class="prob-fill" style="width: ${pct}%"></div>
+          <div class="seg-group">
+            ${sizes.map((sz) => `<button type="button" class="seg-opt ${s.notchSize === sz ? "is-active" : ""}" data-set="notchSize" data-val="${sz}">${sz}</button>`).join("")}
           </div>
         </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Minimal notch</div>
+            <div class="setting-sub">Slimmer resting bezel pill</div>
+          </div>
+          <label class="ios-switch"><input type="checkbox" data-toggle="minimalNotch" ${s.minimalNotch ? "checked" : ""} /><span class="ios-slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Mochi mascot</div>
+            <div class="setting-sub">Show animated Mochi in notch</div>
+          </div>
+          <label class="ios-switch"><input type="checkbox" data-toggle="showMochi" ${s.showMochi ? "checked" : ""} /><span class="ios-slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Date &amp; time</div>
+            <div class="setting-sub">Show clock &amp; calendar info</div>
+          </div>
+          <label class="ios-switch"><input type="checkbox" data-toggle="showDateTime" ${s.showDateTime ? "checked" : ""} /><span class="ios-slider"></span></label>
+        </div>
       `;
-    }).join("");
-  }
-
-  function dispatchToClass(cls, text) {
-    if (cls === "TODO") {
-      const id = addTodo(text);
-      goToSlide(1);
-      return id;
-    }
-    if (cls === "MUSIC") {
-      const lower = text.toLowerCase();
-      let idx = musicPlayer.trackIndex;
-      if (lower.includes("matcha") || lower.includes("lofi")) idx = 0;
-      else if (lower.includes("synth") || lower.includes("focus")) idx = 1;
-      else if (lower.includes("rain") || lower.includes("midnight")) idx = 2;
-      state.music.trackIndex = idx;
-      saveState();
-      musicPlayer.selectTrack(idx, true);
-      syncMusicUI();
-      goToSlide(0);
-      return null;
-    }
-    if (cls === "SHELF") {
-      const id = addUrlToShelf(text);
-      goToSlide(2);
-      return id;
-    }
-    const id = addClip(text);
-    goToSlide(3);
-    return id;
-  }
-
-  function removeItemFromClass(cls, itemId) {
-    if (!itemId) return;
-    if (cls === "TODO") {
-      state.todos = state.todos.filter((t) => t.id !== itemId);
-      renderTodos();
-    } else if (cls === "SHELF") {
-      state.shelf = state.shelf.filter((f) => f.id !== itemId);
-      renderShelf();
-    } else if (cls === "CLIPBOARD") {
-      state.clipboard = state.clipboard.filter((c) => c.id !== itemId);
-      renderClipboard();
-    }
-    saveState();
-  }
-
-  function routeQuickDrop(rawInput) {
-    const text = rawInput.trim();
-    if (!text) return;
-
-    setPinned(true);
-    setExpanded(true);
-    triggerMochiThinking(800);
-
-    // Check arithmetic regex first -> auto-evaluate in Mini Calculator widget
-    if (isArithmeticExpression(text)) {
-      const cleanExpr = text.replace(/=$/, "").trim();
-      const val = evaluateArithmeticSafe(cleanExpr);
-      state.calc.expr = cleanExpr;
-      state.calc.result = String(val);
-
-      let calcSlot = state.widgets.indexOf("calculator");
-      if (calcSlot === -1) {
-        state.widgets[1] = "calculator";
-        calcSlot = 1;
-      }
-      saveState();
-      renderAllWidgets();
-      highlightWidgetSlot(calcSlot);
-      showToast(`Mochi AI → Calculator · = ${val}`, cleanExpr, null, text, false);
       return;
     }
 
-    // Run Multinomial Naive Bayes classification
-    const res = classifier.classify(text);
-    renderAIMathDrawer(res);
-    const itemId = dispatchToClass(res.bestClass, text);
-    lastRouteContext = { text, currentClass: res.bestClass, itemId };
+    if (activeSettingsTab === "appearance") {
+      el.settingsPane.innerHTML = `
+        <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+          <div class="setting-label">Glass &amp; Mochi Skin</div>
+          <div class="skin-pills">
+            ${SKINS.map((sk) => `<button type="button" class="skin-opt ${s.skin === sk.id ? "is-active" : ""}" data-set="skin" data-val="${sk.id}">${sk.name}</button>`).join("")}
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Backdrop Blur</div>
+            <div class="setting-sub">${s.blur}px glass softness</div>
+          </div>
+          <input type="range" id="settingsBlurRange" min="0" max="36" value="${s.blur}" style="width:140px; accent-color:var(--ios-green);" />
+        </div>
+      `;
+      return;
+    }
 
-    const pct = (res.confidence * 100).toFixed(1);
-    showToast(`Mochi AI → ${CLASS_META[res.bestClass].label} · ${pct}%`, text, res.bestClass, text, true);
+    if (activeSettingsTab === "widgets") {
+      el.settingsPane.innerHTML = [0, 1]
+        .map(
+          (slotIdx) => `
+          <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div class="setting-label">Widget Slot ${slotIdx + 1}</div>
+            <div class="skin-pills">
+              ${WIDGET_OPTIONS.map((w) => `<button type="button" class="skin-opt ${state.widgets[slotIdx] === w.id ? "is-active" : ""}" data-widget-slot="${slotIdx}" data-val="${w.id}">${w.name}</button>`).join("")}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+      return;
+    }
+
+    if (activeSettingsTab === "music") {
+      el.settingsPane.innerHTML = `
+        <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+          <div class="setting-label">Active Track</div>
+          <div class="skin-pills">
+            ${TRACKS.map((t, idx) => `<button type="button" class="skin-opt ${audioPlayer.trackIndex === idx ? "is-active" : ""}" data-track-pick="${idx}">${t.title}</button>`).join("")}
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Default Lyrics View</div>
+            <div class="setting-sub">Show synced lyrics in Music slide</div>
+          </div>
+          <label class="ios-switch"><input type="checkbox" data-toggle="autoShowLyrics" ${state.music.autoShowLyrics ? "checked" : ""} /><span class="ios-slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Volume</div>
+            <div class="setting-sub">${Math.round((state.music.volume ?? 0.65) * 100)}%</div>
+          </div>
+          <input type="range" id="settingsVolRange" min="0" max="1" step="0.01" value="${state.music.volume ?? 0.65}" style="width:140px; accent-color:var(--ios-green);" />
+        </div>
+      `;
+      return;
+    }
+
+    // About
+    el.settingsPane.innerHTML = `
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">MochiBar</div>
+          <div class="setting-sub">Nusa-inspired Dynamic Notch · 100% Client-Side</div>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">v2.0</span>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Shortcuts</div>
+          <div class="setting-sub">Ctrl + Space toggle · ← / → switch views</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Reset Data</div>
+          <div class="setting-sub">Restore defaults &amp; clear saved items</div>
+        </div>
+        <button type="button" class="mini-pill-act" id="resetAllBtn" style="padding:6px 10px; color:#ff6961;">Reset</button>
+      </div>
+    `;
   }
 
-  el.quickDropForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = el.quickDropInput.value;
-    if (!val.trim()) return;
-    routeQuickDrop(val);
-    el.quickDropInput.value = "";
+  function openSettings() {
+    renderSettingsPane();
+    el.settingsOverlay.hidden = false;
+  }
+
+  function closeSettings() {
+    el.settingsOverlay.hidden = true;
+  }
+
+  el.openSettingsBtn.addEventListener("click", openSettings);
+  el.closeSettingsBtn.addEventListener("click", closeSettings);
+  el.settingsBackdrop.addEventListener("click", closeSettings);
+
+  el.settingsNavList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-stab]");
+    if (!btn) return;
+    activeSettingsTab = btn.dataset.stab;
+    el.settingsNavList.querySelectorAll(".settings-nav-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+    renderSettingsPane();
   });
 
-  el.aiMathToggle.addEventListener("click", () => {
-    const nextOpen = el.aiMathDrawer.hidden;
-    el.aiMathDrawer.hidden = !nextOpen;
-    el.aiMathToggle.setAttribute("aria-pressed", String(nextOpen));
-    if (nextOpen && !el.aiProbGrid.innerHTML.trim()) {
-      const preview = classifier.classify(el.quickDropInput.value || "Play chill matcha lofi beats");
-      renderAIMathDrawer(preview);
+  el.settingsPane.addEventListener("click", (e) => {
+    const setBtn = e.target.closest("[data-set]");
+    if (setBtn) {
+      state.settings[setBtn.dataset.set] = setBtn.dataset.val;
+      saveState();
+      applySettings();
+      renderSettingsPane();
+      return;
+    }
+
+    const wBtn = e.target.closest("[data-widget-slot]");
+    if (wBtn) {
+      state.widgets[Number(wBtn.dataset.widgetSlot)] = wBtn.dataset.val;
+      saveState();
+      renderWidgets();
+      renderSettingsPane();
+      return;
+    }
+
+    const tBtn = e.target.closest("[data-track-pick]");
+    if (tBtn) {
+      const idx = Number(tBtn.dataset.trackPick);
+      state.music.trackIndex = idx;
+      saveState();
+      audioPlayer.selectTrack(idx, audioPlayer.isPlaying);
+      syncMusicUI();
+      renderSettingsPane();
+      return;
+    }
+
+    if (e.target.id === "resetAllBtn") {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
     }
   });
 
-  // Live correction chips -> move item + retrain Naive Bayes in localStorage
-  el.aiCorrectionChips.addEventListener("click", (e) => {
-    const chip = e.target.closest(".corr-chip");
-    if (!chip || !lastRouteContext) return;
-    const targetClass = chip.dataset.class;
-    if (targetClass === lastRouteContext.currentClass) return;
-
-    removeItemFromClass(lastRouteContext.currentClass, lastRouteContext.itemId);
-    const newItemId = dispatchToClass(targetClass, lastRouteContext.text);
-
-    // Live retrain & persist
-    state.nbRetrainLog.push({ text: lastRouteContext.text, cls: targetClass });
+  el.settingsPane.addEventListener("change", (e) => {
+    const t = e.target.dataset.toggle;
+    if (!t) return;
+    if (t === "autoShowLyrics") {
+      state.music.autoShowLyrics = e.target.checked;
+      lyricsViewOpen = e.target.checked;
+      syncMusicFlip();
+    } else {
+      state.settings[t] = e.target.checked;
+      applySettings();
+    }
     saveState();
-    classifier.train(lastRouteContext.text, targetClass);
+  });
 
-    const updatedRes = classifier.classify(lastRouteContext.text);
-    renderAIMathDrawer(updatedRes);
-    lastRouteContext = { text: lastRouteContext.text, currentClass: targetClass, itemId: newItemId };
-
-    const pct = (updatedRes.probs[targetClass] * 100).toFixed(1);
-    showToast(
-      `Retrained → ${CLASS_META[targetClass].label} · ${pct}%`,
-      `Learned: "${lastRouteContext.text}"`,
-      targetClass,
-      lastRouteContext.text,
-      true
-    );
+  el.settingsPane.addEventListener("input", (e) => {
+    if (e.target.id === "settingsBlurRange") {
+      state.settings.blur = Number(e.target.value);
+      saveState();
+      applySettings();
+      e.target.previousElementSibling.querySelector(".setting-sub").textContent = `${state.settings.blur}px glass softness`;
+    } else if (e.target.id === "settingsVolRange") {
+      const v = Number(e.target.value);
+      state.music.volume = v;
+      audioPlayer.setVolume(v);
+      el.volumeSlider.value = v;
+      saveState();
+      e.target.previousElementSibling.querySelector(".setting-sub").textContent = `${Math.round(v * 100)}%`;
+    }
   });
 
   /* --------------------------------------------------------------------------
-     16. Live Presentation Demo Dock
+     15. Subtle Bottom-Left Demo Clips Pill
      -------------------------------------------------------------------------- */
-  el.demoCollapseBtn.addEventListener("click", () => {
-    const collapsed = el.demoDock.classList.toggle("is-collapsed");
-    el.demoCollapseBtn.setAttribute("aria-expanded", String(!collapsed));
+  el.demoClipsPill.addEventListener("click", () => {
+    const nextHidden = !el.demoClipsMenu.hidden;
+    el.demoClipsMenu.hidden = nextHidden;
+    el.demoClipsPill.setAttribute("aria-expanded", String(!nextHidden));
   });
 
-  el.demoDock.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-preset]");
-    if (!btn) return;
-    const presetText = btn.dataset.preset;
-    el.quickDropInput.value = presetText;
-    routeQuickDrop(presetText);
+  el.demoClipsMenu.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-preset]");
+    if (!item) return;
+    routeSmartInput(item.dataset.preset);
   });
 
   /* --------------------------------------------------------------------------
-     17. Utility & Boot
+     16. Helpers & Boot
      -------------------------------------------------------------------------- */
   function escapeHtml(str) {
     return String(str)
@@ -2088,14 +1822,15 @@
   }
 
   function boot() {
-    applyAppearance();
-    renderAllWidgets();
+    initBattery();
+    applySettings();
+    renderWidgets();
     syncMusicUI();
     renderTodos();
     renderShelf();
     renderClipboard();
     goToSlide(0);
-    updateMochiState(false);
+    updateMochiState();
     updateClocks();
     setInterval(updateClocks, 1000);
   }
