@@ -3,96 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MochiBar — Nusa Notch</title>
+  <title>MochiBar</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Simulated Dark macOS Desktop -->
-  <div class="desktop-env" id="desktopEnv">
-    <div class="desktop-wallpaper-glow g1" aria-hidden="true"></div>
-    <div class="desktop-wallpaper-glow g2" aria-hidden="true"></div>
+  <main class="desktop-stage" id="desktopStage">
+    <!-- Subtle Ambient Wallpaper Mesh -->
+    <div class="wallpaper-orb orb-1" aria-hidden="true"></div>
+    <div class="wallpaper-orb orb-2" aria-hidden="true"></div>
+    <div class="wallpaper-orb orb-3" aria-hidden="true"></div>
 
-    <!-- Subtle Center Hint -->
-    <div class="desktop-hint" aria-hidden="true">
-      <span>Hover the notch or press <kbd>Ctrl</kbd> + <kbd>Space</kbd></span>
-    </div>
+    <!-- Discreet Top-Right Keyboard Hint Pill -->
+    <button type="button" class="desktop-corner-pill" id="cornerHelpBtn" title="Keyboard Shortcuts & Quick Actions">
+      <span class="corner-dot"></span>
+      <span>MochiBar</span>
+      <kbd>Ctrl</kbd><kbd>Space</kbd>
+    </button>
 
-    <!-- Seamless Top-Bezel Notch -->
+    <!-- LIVING MOCHI NOTCH -->
     <aside
       class="mochibar"
       id="mochibar"
       role="region"
-      aria-label="MochiBar Notch"
+      aria-label="MochiBar Dynamic Notch"
       aria-expanded="false"
     >
-      <div class="notch-surface" id="notchSurface">
-        <!-- File Drag Overlay -->
-        <div class="notch-drop-overlay" id="notchDropOverlay" aria-hidden="true">
-          <span>Drop into Shelf</span>
+      <!-- Outward Top-Bezel Concave Ear Fillets -->
+      <svg class="notch-ear ear-left" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M18 0 H0 C9.94 0 18 8.06 18 18 Z" />
+      </svg>
+      <svg class="notch-ear ear-right" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M0 0 H18 C8.06 0 0 8.06 0 18 Z" />
+      </svg>
+
+      <!-- Ambient Album Glow Aura -->
+      <div class="notch-ambient-glow" id="notchAmbientGlow" aria-hidden="true"></div>
+
+      <div class="notch-shell" id="notchShell">
+        <!-- File Drag-Over Curtain -->
+        <div class="drop-curtain" id="dropCurtain" aria-hidden="true">
+          <div class="drop-curtain-ring">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Drop to Shelf</span>
+          </div>
         </div>
 
-        <!-- RESTING PILL (~210px x 38px) — Living Mochi Notch -->
+        <!-- RESTING STATE: Living Mochi Silhouette -->
         <div class="notch-resting" id="notchResting">
-          <!-- Glowing Headband Strip (lights up during Pomodoro focus) -->
-          <div class="notch-headband-strip" aria-hidden="true"></div>
-          <!-- Subtle Headphone Arcs on Notch Edges (appear when Music plays) -->
-          <div class="notch-hp-arc hp-left" aria-hidden="true"></div>
-          <div class="notch-hp-arc hp-right" aria-hidden="true"></div>
+          <div class="focus-headband" aria-hidden="true"></div>
+          <div class="music-ear-arc arc-left" aria-hidden="true"></div>
+          <div class="music-ear-arc arc-right" aria-hidden="true"></div>
 
-          <!-- Mochi's Face Inside the Dark Glass Bar -->
           <button
             type="button"
             class="mochi-face"
             id="mochiFace"
-            title="Poke Mochi"
-            aria-label="Mochi Mascot Face"
+            title="Mochi"
+            aria-label="Poke Mochi"
           >
-            <span class="mochi-eyes-row">
-              <span class="mochi-eye eye-l"></span>
-              <span class="mochi-eye eye-r"></span>
+            <span class="mochi-eyes">
+              <span class="mochi-eye" id="mochiEyeL"></span>
+              <span class="mochi-eye" id="mochiEyeR"></span>
             </span>
-            <span class="mochi-blush-row" aria-hidden="true">
-              <span class="mochi-blush"></span>
-              <span class="mochi-blush"></span>
+            <span class="mochi-cheeks" aria-hidden="true">
+              <span class="mochi-cheek"></span>
+              <span class="mochi-cheek"></span>
             </span>
           </button>
 
-          <div class="resting-status-group">
-            <div class="battery-ring" id="restingBattery" title="Battery">
-              <div class="battery-inner">
-                <svg class="bolt-icon" width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <div class="resting-telemetry">
+            <div class="battery-ring" id="restingBattery" title="Battery Status">
+              <div class="battery-core">
+                <svg class="bolt-svg" width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                 </svg>
               </div>
             </div>
 
-            <span class="resting-clock" id="restingClock">21:05</span>
+            <span class="resting-clock" id="restingClock">--:--</span>
+
+            <!-- Live Micro Equalizer (visible when playing) -->
+            <div class="resting-eq" id="restingEq" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
           </div>
         </div>
 
-        <!-- EXPANDED NOTCH (~440px x ~215px) -->
+        <!-- EXPANDED STATE: Borderless Dynamic Island -->
         <div class="notch-expanded" id="notchExpanded">
-          <!-- Shared Top Status Row -->
-          <header class="status-row">
-            <div class="status-left">
-              <span class="slide-title" id="slideTitle">Widgets</span>
-              <span class="subtle-status-toast" id="subtleStatusToast" hidden></span>
+          <!-- Shared Top Status Bar -->
+          <header class="notch-header">
+            <div class="header-left">
+              <span class="view-title" id="viewTitle">Widgets</span>
+              <span class="status-pill-toast" id="statusToast"></span>
             </div>
 
-            <div class="status-center" id="statusDateTimeGroup">
-              <div class="battery-ring battery-ring-sm" id="expandedBattery" title="Battery">
-                <div class="battery-inner">
-                  <svg class="bolt-icon" width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <div class="header-center">
+              <div class="battery-ring battery-ring-sm" id="expandedBattery" title="Battery Status">
+                <div class="battery-core">
+                  <svg class="bolt-svg" width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                   </svg>
                 </div>
               </div>
-              <span class="status-datetime" id="statusDateTime">Fri 4 Dec 2026 21:05</span>
+              <span class="header-datetime" id="headerDateTime">Sun 6 Dec 2026 · --:--</span>
             </div>
 
-            <div class="status-right">
-              <button type="button" class="status-icon-btn" id="smartPasteTrigger" title="Quick Paste / Smart Drop" aria-label="Open Quick Paste">✦</button>
-              <button type="button" class="status-icon-btn" id="pinNotchBtn" aria-pressed="false" title="Pin Notch (Ctrl + Space)" aria-label="Pin Notch">
+            <div class="header-right">
+              <button
+                type="button"
+                class="header-action-btn"
+                id="spotlightToggleBtn"
+                aria-expanded="false"
+                title="Quick Drop & Command Bar (Ctrl + K)"
+                aria-label="Quick Drop"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="header-action-btn"
+                id="pinNotchBtn"
+                aria-pressed="false"
+                title="Pin Notch Open (Ctrl + Space)"
+                aria-label="Pin Notch"
+              >
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 17v5" />
                   <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
@@ -101,250 +142,239 @@
             </div>
           </header>
 
-          <!-- Horizontal Carousel with < > Side Arrows -->
-          <div class="carousel-stage">
-            <button type="button" class="carousel-arrow arrow-left" id="arrowPrev" aria-label="Previous slide">‹</button>
+          <!-- Collapsible Inline Spotlight / Smart Quick-Drop Drawer -->
+          <div class="spotlight-drawer" id="spotlightDrawer">
+            <form class="spotlight-form" id="spotlightForm" autocomplete="off">
+              <input
+                type="text"
+                id="spotlightInput"
+                placeholder="Type a task, URL, math (24 * 7), or 'play lofi'..."
+                aria-label="Quick Drop command"
+              />
+              <button type="submit" class="spotlight-go-btn">Go</button>
+            </form>
+          </div>
+
+          <!-- Horizontal Sliding Carousel -->
+          <div class="carousel-stage" id="carouselStage">
+            <button type="button" class="nav-chevron prev" id="prevSlideBtn" aria-label="Previous View">‹</button>
 
             <div class="slides-viewport">
               <div class="slides-track" id="slidesTrack">
-                <!-- SLIDE 1: WIDGETS (2-Column Borderless Cards, No Titles) -->
-                <section class="slide-panel" id="slideWidgets" aria-label="Widgets">
-                  <div class="widgets-two-col" id="widgetsTwoCol"></div>
+                <!-- SLIDE 0: WIDGETS (2 Borderless Modular Cards) -->
+                <section class="slide-panel" aria-label="Widgets">
+                  <div class="widgets-grid" id="widgetsGrid"></div>
                 </section>
 
-                <!-- SLIDE 2: MUSIC & SYNCED LYRICS (Nusa Layout) -->
-                <section class="slide-panel" id="slideMusic" aria-label="Music">
-                  <div class="nusa-music-wrap">
-                    <div class="music-main-row">
-                      <div class="album-art-wrap">
-                        <div class="album-art-box" id="albumArtBox">
-                          <div class="album-art-disc" id="albumArtDisc"></div>
-                        </div>
+                <!-- SLIDE 1: MUSIC & SYNCED LYRICS -->
+                <section class="slide-panel" aria-label="Music">
+                  <div class="music-panel">
+                    <div class="music-top-row">
+                      <div class="cover-cluster">
+                        <button type="button" class="cover-art" id="coverArtBtn" title="Switch Track">
+                          <div class="cover-vinyl" id="coverVinyl"></div>
+                        </button>
                         <button
                           type="button"
-                          class="lyrics-toggle-btn"
+                          class="lyrics-chip-btn"
                           id="lyricsToggleBtn"
                           aria-pressed="false"
-                          title="Toggle Synced Lyrics"
+                          title="Synced Lyrics"
                         >
-                          💬
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                          </svg>
                         </button>
                       </div>
 
-                      <!-- Flip Area: Track Info OR Synced Lyrics -->
-                      <div class="music-info-or-lyrics" id="musicFlipArea">
-                        <div class="track-info-view" id="trackInfoView">
-                          <div class="nusa-track-title" id="nusaTrackTitle">Matcha Lo-Fi</div>
-                          <div class="nusa-track-sub" id="nusaTrackSub">Not Playing · Mochi Synth</div>
+                      <div class="music-stage-swap">
+                        <div class="track-details" id="trackDetailsView">
+                          <div class="track-title-row">
+                            <span class="track-name" id="trackName">Matcha Lo-Fi</span>
+                            <div class="track-dots" id="trackSelectorDots"></div>
+                          </div>
+                          <div class="track-sub" id="trackSub">Ready · Ambient Synth</div>
                         </div>
-                        <div class="synced-lyrics-view" id="syncedLyricsView" hidden>
-                          <div class="lyrics-scroll" id="lyricsScroll"></div>
+
+                        <div class="lyrics-stage" id="lyricsStageView">
+                          <div class="lyrics-feed" id="lyricsFeed"></div>
                         </div>
                       </div>
                     </div>
 
-                    <div class="music-timeline-row">
-                      <span class="scrub-time" id="scrubElapsed">00:00</span>
-                      <input type="range" class="nusa-scrub" id="musicScrub" min="0" max="48" step="0.1" value="0" aria-label="Timeline" />
-                      <span class="scrub-time" id="scrubRemaining">-00:48</span>
+                    <div class="scrubber-row">
+                      <span class="timecode" id="timeElapsed">00:00</span>
+                      <input type="range" class="nusa-scrubber" id="musicScrubber" min="0" max="48" step="0.1" value="0" aria-label="Playback position" />
+                      <span class="timecode" id="timeRemaining">-00:48</span>
                     </div>
 
-                    <div class="music-controls-row">
-                      <div class="controls-spacer"></div>
-                      <div class="controls-center">
-                        <button type="button" class="nusa-ctrl-btn" id="prevTrackBtn" title="Previous Track" aria-label="Previous Track">«</button>
-                        <button type="button" class="nusa-play-btn" id="playPauseBtn" title="Play / Pause" aria-label="Play or Pause">
-                          <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                          <svg class="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                    <div class="transport-row">
+                      <div class="transport-side"></div>
+                      <div class="transport-center">
+                        <button type="button" class="skip-btn" id="prevTrackBtn" aria-label="Previous Track">«</button>
+                        <button type="button" class="play-circle-btn" id="playPauseBtn" aria-label="Play or Pause">
+                          <svg class="svg-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+                          <svg class="svg-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
                         </button>
-                        <button type="button" class="nusa-ctrl-btn" id="nextTrackBtn" title="Next Track" aria-label="Next Track">»</button>
+                        <button type="button" class="skip-btn" id="nextTrackBtn" aria-label="Next Track">»</button>
                       </div>
-                      <div class="controls-right">
-                        <div class="vol-popover" id="volPopover" hidden>
-                          <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.65" aria-label="Volume" />
-                        </div>
-                        <button type="button" class="nusa-ctrl-btn" id="volToggleBtn" title="Volume" aria-label="Volume">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                      <div class="transport-side transport-vol">
+                        <input type="range" class="mini-vol-slider" id="volumeSlider" min="0" max="1" step="0.01" value="0.65" aria-label="Volume" />
+                        <button type="button" class="skip-btn vol-icon-btn" id="muteToggleBtn" aria-label="Mute or Unmute">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                          </svg>
                         </button>
                       </div>
                     </div>
                   </div>
                 </section>
 
-                <!-- SLIDE 3: TODOLIST (Nusa 2-Column Layout) -->
-                <section class="slide-panel" id="slideTodo" aria-label="TodoList">
-                  <div class="nusa-todo-grid">
-                    <div class="todo-summary-col">
-                      <div class="todo-big-counter" id="todoBigCounter">0/0</div>
-                      <div class="todo-sub-label">Task Done Today</div>
-                      <div class="todo-pill-actions">
-                        <button type="button" class="todo-pill-btn" id="openAddTodoBtn">+ Add Task</button>
-                        <button type="button" class="todo-pill-btn" id="toggleEditTodoBtn">Edit Task</button>
+                <!-- SLIDE 2: TODOLIST (Nusa 2-Column Layout) -->
+                <section class="slide-panel" aria-label="TodoList">
+                  <div class="todo-split">
+                    <div class="todo-left-col">
+                      <div class="todo-ratio" id="todoRatio">0/0</div>
+                      <div class="todo-caption">Task Done Today</div>
+                      <div class="todo-actions">
+                        <button type="button" class="pill-btn primary-pill" id="addTodoToggleBtn">+ Add Task</button>
+                        <button type="button" class="pill-btn" id="editTodoToggleBtn">Edit</button>
                       </div>
                     </div>
 
-                    <div class="todo-list-box">
-                      <form class="todo-inline-form" id="todoInlineForm" hidden>
-                        <input type="text" id="todoInlineInput" placeholder="New task..." aria-label="New task" />
+                    <div class="todo-right-card">
+                      <form class="todo-quick-form" id="todoQuickForm">
+                        <input type="text" id="todoNewInput" placeholder="Write a task..." aria-label="New task" />
                         <button type="submit">Add</button>
                       </form>
-                      <div class="todo-items-scroll" id="todoItemsScroll"></div>
+                      <div class="todo-scroll" id="todoScroll"></div>
                     </div>
                   </div>
                 </section>
 
-                <!-- SLIDE 4: FILE SHELF -->
-                <section class="slide-panel" id="slideShelf" aria-label="File Shelf">
-                  <div class="nusa-shelf-wrap">
-                    <div class="shelf-dropzone" id="shelfDropzone" tabindex="0">
-                      <input type="file" id="shelfFileInput" multiple hidden />
-                      <span class="dropzone-copy">Drop files here · Drag out anytime · click to open or copy</span>
+                <!-- SLIDE 3: FILE SHELF -->
+                <section class="slide-panel" aria-label="File Shelf">
+                  <div class="shelf-layout">
+                    <div class="shelf-drop-box" id="shelfDropBox" tabindex="0">
+                      <input type="file" id="shelfFilePicker" multiple hidden />
+                      <span class="shelf-drop-main">Drop files here or click to browse</span>
+                      <span class="shelf-drop-sub">Instant preview · One-click download or copy</span>
                     </div>
-                    <div class="shelf-items-scroll" id="shelfItemsScroll"></div>
+                    <div class="shelf-scroll" id="shelfScroll"></div>
                   </div>
                 </section>
 
-                <!-- SLIDE 5: CLIPBOARD & SMART DROP -->
-                <section class="slide-panel" id="slideClipboard" aria-label="Clipboard">
-                  <div class="nusa-clip-wrap">
-                    <form class="smart-drop-form" id="smartDropForm" autocomplete="off">
-                      <input
-                        type="text"
-                        id="smartDropInput"
-                        placeholder="Paste snippet, task, URL, or math..."
-                        aria-label="Smart Drop input"
-                      />
+                <!-- SLIDE 4: CLIPBOARD & SNIPPET VAULT -->
+                <section class="slide-panel" aria-label="Clipboard">
+                  <div class="clip-layout">
+                    <form class="clip-bar-form" id="clipBarForm" autocomplete="off">
+                      <input type="text" id="clipBarInput" placeholder="Save code snippet, command, or paste (Ctrl+V)..." aria-label="Save snippet" />
                       <button type="submit">Save</button>
                     </form>
-                    <div class="clip-items-scroll" id="clipItemsScroll"></div>
+                    <div class="clip-scroll" id="clipScroll"></div>
                   </div>
                 </section>
               </div>
             </div>
 
-            <button type="button" class="carousel-arrow arrow-right" id="arrowNext" aria-label="Next slide">›</button>
+            <button type="button" class="nav-chevron next" id="nextSlideBtn" aria-label="Next View">›</button>
           </div>
 
           <!-- Pagination Dots -->
-          <div class="pagination-dots" id="paginationDots" aria-label="Slide indicators">
-            <button type="button" class="page-dot is-active" data-slide="0" aria-label="Widgets"></button>
-            <button type="button" class="page-dot" data-slide="1" aria-label="Music"></button>
-            <button type="button" class="page-dot" data-slide="2" aria-label="TodoList"></button>
-            <button type="button" class="page-dot" data-slide="3" aria-label="Shelf"></button>
-            <button type="button" class="page-dot" data-slide="4" aria-label="Clipboard"></button>
+          <div class="carousel-dots" id="carouselDots" aria-label="Slides">
+            <button type="button" class="c-dot is-active" data-slide="0" aria-label="Widgets"></button>
+            <button type="button" class="c-dot" data-slide="1" aria-label="Music"></button>
+            <button type="button" class="c-dot" data-slide="2" aria-label="TodoList"></button>
+            <button type="button" class="c-dot" data-slide="3" aria-label="Shelf"></button>
+            <button type="button" class="c-dot" data-slide="4" aria-label="Clipboard"></button>
           </div>
 
-          <!-- Floating Bottom Bubble Dock (Hover-Expand Icons Only) -->
-          <nav class="bubble-dock" aria-label="Notch Navigation">
-            <button type="button" class="dock-bubble is-active" data-slide="0">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-              <span class="bubble-label">Widgets</span>
+          <!-- Floating Bottom Bubble Dock (Icon-Only until Hover) -->
+          <nav class="bubble-dock" aria-label="MochiBar Dock">
+            <button type="button" class="dock-item is-active" data-slide="0">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span class="dock-text">Widgets</span>
             </button>
-            <button type="button" class="dock-bubble" data-slide="1">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-              <span class="bubble-label">Music</span>
+            <button type="button" class="dock-item" data-slide="1">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span class="dock-text">Music</span>
             </button>
-            <button type="button" class="dock-bubble" data-slide="2">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg>
-              <span class="bubble-label">TodoList</span>
+            <button type="button" class="dock-item" data-slide="2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg>
+              <span class="dock-text">TodoList</span>
             </button>
-            <button type="button" class="dock-bubble" data-slide="3">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              <span class="bubble-label">Shelf</span>
+            <button type="button" class="dock-item" data-slide="3">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span class="dock-text">Shelf</span>
             </button>
-            <button type="button" class="dock-bubble" data-slide="4">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
-              <span class="bubble-label">Clipboard</span>
+            <button type="button" class="dock-item" data-slide="4">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+              <span class="dock-text">Clipboard</span>
             </button>
-            <span class="dock-divider" aria-hidden="true"></span>
-            <button type="button" class="dock-bubble" id="openSettingsBtn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              <span class="bubble-label">Settings</span>
+            <span class="dock-sep" aria-hidden="true"></span>
+            <button type="button" class="dock-item" id="settingsOpenBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span class="dock-text">Settings</span>
             </button>
           </nav>
         </div>
       </div>
     </aside>
 
-    <!-- macOS-Style Pop-Up Settings Modal -->
-    <div class="settings-overlay" id="settingsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
-      <div class="settings-backdrop" id="settingsBackdrop"></div>
-      <div class="settings-window">
-        <aside class="settings-sidebar">
-          <div class="traffic-lights">
-            <button type="button" class="traffic-close" id="closeSettingsBtn" title="Close Settings" aria-label="Close Settings"></button>
-            <span class="traffic-dot dot-yellow"></span>
-            <span class="traffic-dot dot-green"></span>
+    <!-- macOS-Style Settings Modal -->
+    <div class="modal-backdrop-layer" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-scrim" id="settingsScrim"></div>
+      <div class="macos-settings-card">
+        <aside class="settings-rail">
+          <div class="window-dots">
+            <button type="button" class="win-dot dot-red" id="settingsCloseBtn" aria-label="Close Settings"></button>
+            <span class="win-dot dot-amber"></span>
+            <span class="win-dot dot-green"></span>
           </div>
-          <div class="settings-nav-list" id="settingsNavList">
-            <button type="button" class="settings-nav-btn is-active" data-stab="general">
-              <span class="s-icon si-general">⚙</span>
+          <div class="rail-items" id="settingsNav">
+            <button type="button" class="rail-btn is-active" data-tab="general">
+              <span class="rail-badge rb-gray">⚙</span>
               <span>General</span>
             </button>
-            <button type="button" class="settings-nav-btn" data-stab="appearance">
-              <span class="s-icon si-appear">✦</span>
+            <button type="button" class="rail-btn" data-tab="appearance">
+              <span class="rail-badge rb-purple">✦</span>
               <span>Appearance</span>
             </button>
-            <button type="button" class="settings-nav-btn" data-stab="widgets">
-              <span class="s-icon si-widgets">⊞</span>
+            <button type="button" class="rail-btn" data-tab="widgets">
+              <span class="rail-badge rb-blue">⊞</span>
               <span>Widgets</span>
             </button>
-            <button type="button" class="settings-nav-btn" data-stab="music">
-              <span class="s-icon si-music">♫</span>
-              <span>Music &amp; Lyrics</span>
+            <button type="button" class="rail-btn" data-tab="shortcuts">
+              <span class="rail-badge rb-green">⌘</span>
+              <span>Shortcuts &amp; Demo</span>
             </button>
-            <button type="button" class="settings-nav-btn" data-stab="about">
-              <span class="s-icon si-about">ⓘ</span>
+            <button type="button" class="rail-btn" data-tab="about">
+              <span class="rail-badge rb-slate">ⓘ</span>
               <span>About</span>
             </button>
           </div>
         </aside>
 
-        <div class="settings-content">
-          <h2 class="settings-heading" id="settingsHeading">General</h2>
-          <div class="settings-pane" id="settingsPane"></div>
+        <div class="settings-main">
+          <h2 class="settings-title" id="settingsTitle">General</h2>
+          <div class="settings-body" id="settingsBody"></div>
         </div>
       </div>
     </div>
 
     <!-- File Preview Modal -->
-    <div class="preview-overlay" id="previewOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="previewTitle">
-      <div class="preview-backdrop" id="previewBackdrop"></div>
-      <div class="preview-card">
-        <div class="preview-top">
-          <span id="previewTitle">Preview</span>
-          <button type="button" class="nusa-ctrl-btn" id="closePreviewBtn" aria-label="Close preview">✕</button>
+    <div class="modal-backdrop-layer" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewHeading">
+      <div class="modal-scrim" id="previewScrim"></div>
+      <div class="preview-dialog">
+        <div class="preview-bar">
+          <span id="previewHeading">Preview</span>
+          <button type="button" class="skip-btn" id="previewCloseBtn" aria-label="Close Preview">✕</button>
         </div>
-        <div class="preview-body" id="previewBody"></div>
+        <div class="preview-content" id="previewContent"></div>
       </div>
     </div>
-
-    <!-- Subtle Bottom-Left Demo Clips Pill -->
-    <div class="demo-clips-wrap" id="demoClipsWrap">
-      <div class="demo-clips-menu" id="demoClipsMenu" hidden>
-        <button type="button" class="demo-clip-item" data-preset="Finish AI slides before Dec 21">
-          <span class="dc-tag">Task</span>
-          <span>Finish AI slides before Dec 21</span>
-        </button>
-        <button type="button" class="demo-clip-item" data-preset="Play chill matcha lofi beats">
-          <span class="dc-tag">Music</span>
-          <span>Play chill matcha lofi beats</span>
-        </button>
-        <button type="button" class="demo-clip-item" data-preset="https://ndhu.edu.tw/ai_lecture_notes.pdf">
-          <span class="dc-tag">PDF</span>
-          <span>ndhu.edu.tw/ai_lecture_notes.pdf</span>
-        </button>
-        <button type="button" class="demo-clip-item" data-preset="24 * 7 + 12">
-          <span class="dc-tag">Math</span>
-          <span>24 * 7 + 12</span>
-        </button>
-      </div>
-      <button type="button" class="demo-clips-pill" id="demoClipsPill" aria-expanded="false">
-        <span class="dc-dot"></span>
-        <span>Demo Clips</span>
-      </button>
-    </div>
-  </div>
+  </main>
 
   <script src="app.js"></script>
 </body>
