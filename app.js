@@ -312,15 +312,19 @@
     }
 
     ensureContext() {
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.volume;
-        this.masterGain.connect(this.ctx.destination);
-      }
-      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.volume;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      } catch (_) {}
     }
 
     setVolume(v) {
@@ -604,7 +608,8 @@
     restingClock: document.getElementById("restingClock"),
     restingBattery: document.getElementById("restingBattery"),
     expandedBattery: document.getElementById("expandedBattery"),
-    mochiBtnResting: document.getElementById("mochiBtnResting"),
+    mochiFace: document.getElementById("mochiFace"),
+    carouselStage: document.querySelector(".carousel-stage"),
     slideTitle: document.getElementById("slideTitle"),
     subtleStatusToast: document.getElementById("subtleStatusToast"),
     statusDateTimeGroup: document.getElementById("statusDateTimeGroup"),
@@ -703,7 +708,9 @@
   let isExpanded = false;
   let isPinned = false;
   let activeSlide = 0;
+  let hoverEnterTimer = null;
   let hoverLeaveTimer = null;
+  let wheelLockUntil = 0;
   let toastTimer = null;
   let pomoRunning = false;
   let pomoInterval = null;
@@ -712,6 +719,7 @@
 
   function setExpanded(open) {
     isExpanded = open;
+    el.mochibar.classList.remove("is-hover-peeking");
     el.mochibar.classList.toggle("is-expanded", open);
     el.mochibar.setAttribute("aria-expanded", String(open));
   }
@@ -740,36 +748,73 @@
   }
 
   function updateMochiState() {
-    const svgs = document.querySelectorAll(".mochi-svg");
-    let cls = "state-idle";
-    if (pomoRunning) cls = "state-focus";
-    else if (audioPlayer.isPlaying) cls = "state-music";
-
-    svgs.forEach((svg) => {
-      svg.classList.remove("state-idle", "state-music", "state-focus");
-      svg.classList.add(cls);
-    });
+    el.mochibar.classList.toggle("is-focus", pomoRunning);
+    el.mochibar.classList.toggle("is-music-playing", audioPlayer.isPlaying);
   }
 
   function squishMochi(e) {
     if (e) e.stopPropagation();
-    document.querySelectorAll(".mochi-svg").forEach((svg) => {
-      svg.classList.remove("is-squished");
-      void svg.offsetWidth;
-      svg.classList.add("is-squished");
-      setTimeout(() => svg.classList.remove("is-squished"), 540);
-    });
+    el.mochibar.classList.remove("is-squished");
+    el.mochiFace.classList.remove("is-happy");
+    void el.mochibar.offsetWidth;
+    el.mochibar.classList.add("is-squished");
+    el.mochiFace.classList.add("is-happy");
+    setTimeout(() => {
+      el.mochibar.classList.remove("is-squished");
+      el.mochiFace.classList.remove("is-happy");
+    }, 480);
   }
 
-  el.mochiBtnResting.addEventListener("click", squishMochi);
+  function scheduleMochiBlink() {
+    const delay = 3000 + Math.random() * 3000;
+    setTimeout(() => {
+      if (!isExpanded && state.settings.showMochi && !el.mochiFace.classList.contains("is-happy")) {
+        el.mochiFace.classList.add("is-blinking");
+        setTimeout(() => {
+          el.mochiFace.classList.remove("is-blinking");
+          if (Math.random() < 0.22) {
+            setTimeout(() => {
+              el.mochiFace.classList.add("is-blinking");
+              setTimeout(() => el.mochiFace.classList.remove("is-blinking"), 130);
+            }, 110);
+          }
+        }, 140);
+      }
+      scheduleMochiBlink();
+    }, delay);
+  }
+  scheduleMochiBlink();
+
+  document.addEventListener("mousemove", (e) => {
+    if (isExpanded || !state.settings.showMochi) return;
+    if (e.clientY < 170) {
+      const dx = Math.max(-1, Math.min(1, (e.clientX - window.innerWidth / 2) / (window.innerWidth * 0.32)));
+      const dy = Math.max(-0.3, Math.min(1, (e.clientY - 19) / 140));
+      el.mochiFace.style.setProperty("--eye-look-x", `${(dx * 2.4).toFixed(2)}px`);
+      el.mochiFace.style.setProperty("--eye-look-y", `${(dy * 1.3).toFixed(2)}px`);
+    } else {
+      el.mochiFace.style.setProperty("--eye-look-x", "0px");
+      el.mochiFace.style.setProperty("--eye-look-y", "0px");
+    }
+  });
+
+  el.mochiFace.addEventListener("click", squishMochi);
 
   el.mochibar.addEventListener("mouseenter", () => {
     clearTimeout(hoverLeaveTimer);
-    setExpanded(true);
+    clearTimeout(hoverEnterTimer);
+    if (isExpanded) return;
+    if (state.settings.showMochi) el.mochibar.classList.add("is-hover-peeking");
+    hoverEnterTimer = setTimeout(() => {
+      el.mochibar.classList.remove("is-hover-peeking");
+      setExpanded(true);
+    }, 120);
   });
 
   el.mochibar.addEventListener("mouseleave", () => {
+    clearTimeout(hoverEnterTimer);
     clearTimeout(hoverLeaveTimer);
+    el.mochibar.classList.remove("is-hover-peeking");
     hoverLeaveTimer = setTimeout(() => {
       const hasFocus = el.mochibar.contains(document.activeElement);
       if (!isPinned && !hasFocus && !el.mochibar.classList.contains("is-dragover")) {
@@ -779,10 +824,28 @@
   });
 
   el.notchResting.addEventListener("click", (e) => {
-    if (e.target.closest(".mochi-btn")) return;
+    if (e.target.closest(".mochi-face")) return;
+    clearTimeout(hoverEnterTimer);
     setPinned(true);
     setExpanded(true);
   });
+
+  // Mouse-wheel / trackpad horizontal scrolling across the 5 carousel slides
+  if (el.carouselStage) {
+    el.carouselStage.addEventListener("wheel", (e) => {
+      const scrollable = e.target.closest(".todo-items-scroll, .shelf-items-scroll, .clip-items-scroll, .lyrics-scroll");
+      if (scrollable && scrollable.scrollHeight > scrollable.clientHeight && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        return;
+      }
+      const delta = Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 10) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < wheelLockUntil) return;
+      wheelLockUntil = now + 220;
+      goToSlide(activeSlide + (delta > 0 ? 1 : -1));
+    }, { passive: false });
+  }
 
   el.pinNotchBtn.addEventListener("click", () => {
     setPinned(!isPinned);
@@ -1115,7 +1178,7 @@
       el.playPauseBtn.querySelector(".icon-pause").hidden = !playing;
       el.albumArtBox.classList.toggle("is-playing", playing);
       el.nusaTrackTitle.textContent = playing || audioPlayer.hasStartedOnce ? track.title : "Not Playing";
-      el.nusaTrackSub.textContent = playing ? track.subtitle : `${track.title} · Ready`;
+      el.nusaTrackSub.textContent = playing ? "Now Playing" : (audioPlayer.hasStartedOnce ? "Paused" : `${track.title} · Ready`);
       updateMochiState();
     }
   );
@@ -1126,8 +1189,12 @@
 
   function syncMusicUI() {
     const track = TRACKS[audioPlayer.trackIndex];
-    el.nusaTrackTitle.textContent = audioPlayer.isPlaying || audioPlayer.hasStartedOnce ? track.title : "Not Playing";
-    el.nusaTrackSub.textContent = audioPlayer.isPlaying ? track.subtitle : `${track.title} · Ready`;
+    const playing = audioPlayer.isPlaying;
+    el.playPauseBtn.querySelector(".icon-play").hidden = playing;
+    el.playPauseBtn.querySelector(".icon-pause").hidden = !playing;
+    el.albumArtBox.classList.toggle("is-playing", playing);
+    el.nusaTrackTitle.textContent = playing || audioPlayer.hasStartedOnce ? track.title : "Not Playing";
+    el.nusaTrackSub.textContent = playing ? "Now Playing" : (audioPlayer.hasStartedOnce ? "Paused" : `${track.title} · Ready`);
     el.scrubElapsed.textContent = formatMMSS(audioPlayer.currentTime);
     el.scrubRemaining.textContent = `-${formatMMSS(Math.max(0, track.duration - audioPlayer.currentTime))}`;
     el.musicScrub.max = track.duration;
@@ -1135,6 +1202,7 @@
     renderLyricsLines(track);
     updateLyricsScroll(audioPlayer.currentTime, track);
     syncMusicFlip();
+    updateMochiState();
   }
 
   el.lyricsToggleBtn.addEventListener("click", () => {
@@ -1566,7 +1634,7 @@
 
     el.mochibar.classList.toggle("is-minimal", Boolean(s.minimalNotch));
     el.mochibar.classList.toggle("no-mochi", !s.showMochi);
-    el.mochiBtnResting.classList.toggle("is-hidden", !s.showMochi);
+    el.mochiFace.classList.toggle("is-hidden", !s.showMochi);
     el.restingClock.style.display = s.showDateTime ? "" : "none";
     el.statusDateTimeGroup.classList.toggle("is-hidden", !s.showDateTime);
   }
