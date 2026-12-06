@@ -4,6 +4,7 @@
 
 :root {
   --notch-bg: #050507;
+  --notch-opacity: 1;
   --notch-card: rgba(255, 255, 255, 0.055);
   --notch-card-hover: rgba(255, 255, 255, 0.09);
   --notch-rim: rgba(255, 255, 255, 0.09);
@@ -15,6 +16,9 @@
   --mochi-eye: #ffffff;
   --mochi-cheek: rgba(255, 138, 168, 0.55);
   --ambient-glow: rgba(48, 209, 88, 0);
+  --orb-opacity: 0.42;
+  --wallpaper-blur: 0px;
+  --wallpaper-dim: 0;
   --notch-scale: 1;
   --spring-fluid: cubic-bezier(0.22, 1.32, 0.36, 1);
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -29,16 +33,12 @@ html[data-skin="matcha-mist"] {
   --notch-bg: #070d0a;
   --notch-card: rgba(134, 239, 172, 0.07);
   --notch-rim: rgba(134, 239, 172, 0.16);
-  --mochi-eye: #dcfce7;
-  --mochi-cheek: rgba(110, 231, 183, 0.45);
 }
 
 html[data-skin="sakura-dusk"] {
   --notch-bg: #0e070b;
   --notch-card: rgba(244, 114, 182, 0.075);
   --notch-rim: rgba(244, 114, 182, 0.16);
-  --mochi-eye: #ffe4e6;
-  --mochi-cheek: rgba(251, 113, 133, 0.6);
 }
 
 *,
@@ -64,7 +64,7 @@ body {
 }
 
 /* ==========================================================================
-   Simulated Desktop Environment
+   LAYER 1: Simulated Desktop Environment & Wallpaper Personalization
    ========================================================================== */
 
 .desktop-stage {
@@ -77,12 +77,60 @@ body {
   overflow: hidden;
 }
 
+.desktop-stage[data-wallpaper="hualien-mist"] {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 10%, rgba(20, 83, 45, 0.45) 0%, transparent 70%),
+    linear-gradient(180deg, #071318 0%, #0d2229 55%, #060d11 100%);
+}
+
+.desktop-stage[data-wallpaper="sakura-night"] {
+  background:
+    radial-gradient(ellipse 85% 60% at 60% 15%, rgba(157, 23, 77, 0.36) 0%, transparent 70%),
+    linear-gradient(180deg, #120812 0%, #1e0f21 55%, #0a050b 100%);
+}
+
+.desktop-stage[data-wallpaper="carbon-grid"] {
+  background-color: #090a0f;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.wallpaper-custom-layer {
+  position: absolute;
+  inset: -12px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--wallpaper-blur));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, filter 0.25s ease;
+}
+
+.wallpaper-custom-layer.is-active {
+  opacity: 1;
+}
+
+.wallpaper-custom-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 10, var(--wallpaper-dim));
+}
+
+.wallpaper-orbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--orb-opacity);
+  transition: opacity 0.3s ease;
+}
+
 .wallpaper-orb {
   position: absolute;
   border-radius: 50%;
   filter: blur(95px);
-  pointer-events: none;
-  opacity: 0.42;
 }
 
 .orb-1 {
@@ -90,7 +138,7 @@ body {
   height: 440px;
   top: 18%;
   left: 16%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.32), transparent 70%);
 }
 
 .orb-2 {
@@ -98,7 +146,7 @@ body {
   height: 480px;
   bottom: 10%;
   right: 14%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.2), transparent 70%);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.28), transparent 70%);
 }
 
 .orb-3 {
@@ -106,7 +154,7 @@ body {
   height: 340px;
   top: 45%;
   left: 48%;
-  background: radial-gradient(circle, rgba(48, 209, 88, 0.12), transparent 70%);
+  background: radial-gradient(circle, rgba(48, 209, 88, 0.22), transparent 70%);
 }
 
 .desktop-corner-pill {
@@ -124,6 +172,7 @@ body {
   color: var(--text-secondary);
   font-size: 11.5px;
   cursor: pointer;
+  z-index: 10;
   transition: background 0.2s ease, color 0.2s ease, transform 0.16s var(--spring-fluid);
 }
 
@@ -153,8 +202,31 @@ body {
   color: var(--text-primary);
 }
 
+.desktop-stage-badge {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.stage-badge-sep {
+  opacity: 0.45;
+}
+
 /* ==========================================================================
-   LIVING MOCHI NOTCH (Top-Bezel Seamless Attachment)
+   LAYER 2: LIVING MOCHI NOTCH (Attached Bezel or Floating Dynamic Island)
    ========================================================================== */
 
 .mochibar {
@@ -164,6 +236,17 @@ body {
   transform: translateX(-50%) scale(var(--notch-scale));
   transform-origin: top center;
   z-index: 1000;
+  transition: top 0.35s var(--spring-fluid);
+}
+
+/* Floating Dynamic Island Mode */
+.mochibar.is-floating {
+  top: 12px;
+}
+
+.mochibar.is-floating .notch-ear,
+.mochibar.is-translucent .notch-ear {
+  display: none;
 }
 
 /* Outward Concave Ear Curves (Melts into Laptop Top Border) */
@@ -196,7 +279,7 @@ body {
   z-index: -1;
 }
 
-.mochibar.is-playing .notch-ambient-glow {
+.mochibar.is-playing:not(.no-ambient-glow) .notch-ambient-glow {
   opacity: 0.85;
 }
 
@@ -219,6 +302,13 @@ body {
     height 0.44s var(--spring-fluid),
     border-radius 0.4s var(--ease-smooth),
     background 0.3s ease;
+}
+
+.mochibar.is-floating .notch-shell {
+  border-radius: 999px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px var(--notch-rim);
 }
 
 /* Minimal Resting Pill Option */
@@ -249,6 +339,15 @@ body {
   border-radius: 0 0 28px 28px;
 }
 
+.mochibar.is-expanded.is-floating .notch-shell {
+  border-radius: 30px;
+}
+
+/* Wider Shell when 3-Slot Widget Layout is Active */
+.mochibar.is-expanded.has-3-widgets .notch-shell {
+  width: 564px;
+}
+
 .mochibar.is-expanded.has-spotlight .notch-shell {
   height: 274px;
 }
@@ -259,7 +358,7 @@ body {
   inset: 6px;
   border-radius: 20px;
   background: rgba(10, 12, 16, 0.92);
-  border: 1.5px dashed rgba(48, 209, 88, 0.65);
+  border: 1.5px dashed var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -283,7 +382,7 @@ body {
 }
 
 /* ==========================================================================
-   RESTING PILL (Living Mochi Face + Battery + Clock)
+   RESTING PILL (Living Mochi Face + Accessories + Telemetry)
    ========================================================================== */
 
 .notch-resting {
@@ -307,12 +406,8 @@ body {
 }
 
 @keyframes mochiBreathe {
-  0%, 100% {
-    transform: translateY(0) scaleY(1);
-  }
-  50% {
-    transform: translateY(0.8px) scaleY(1.03);
-  }
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(0.8px) scaleY(1.03); }
 }
 
 /* Pomodoro Focus Headband Strip */
@@ -329,7 +424,8 @@ body {
   transition: opacity 0.3s ease, transform 0.35s var(--spring-fluid);
 }
 
-.mochibar.is-focus .focus-headband {
+.mochibar.is-focus .focus-headband,
+.mochibar.prop-headband .focus-headband {
   opacity: 1;
   transform: scaleX(1);
 }
@@ -359,20 +455,21 @@ body {
   transform: translateX(4px);
 }
 
-.mochibar.is-playing .music-ear-arc {
-  opacity: 0.75;
+.mochibar.is-playing .music-ear-arc,
+.mochibar.prop-headphones .music-ear-arc {
+  opacity: 0.85;
   transform: translateX(0);
 }
 
-/* Living Mochi Eyes & Blush Inside the Bar */
+/* Living Mochi Eyes, Styles, Props & Blush */
 .mochi-face {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 26px;
+  width: 40px;
+  height: 28px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -395,6 +492,25 @@ body {
   100% { transform: scale(1, 1); }
 }
 
+.mochi-prop {
+  position: absolute;
+  top: -3px;
+  font-size: 9px;
+  line-height: 1;
+  display: none;
+  pointer-events: none;
+}
+
+.mochibar.prop-sprout .prop-sprout {
+  display: block;
+}
+
+.mochibar.prop-crown .prop-crown {
+  display: block;
+  top: -4px;
+  font-size: 8.5px;
+}
+
 .mochi-eyes {
   display: flex;
   align-items: center;
@@ -406,19 +522,57 @@ body {
   height: 6.5px;
   border-radius: 999px;
   background: var(--mochi-eye);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.3);
   transition: transform 0.16s ease, height 0.12s ease, border-radius 0.12s ease;
 }
 
+/* Eye Style Variants */
+.mochibar[data-eye-style="sleepy"] .mochi-eye {
+  height: 2px;
+  width: 6px;
+  border-radius: 0 0 6px 6px;
+}
+
+.mochibar[data-eye-style="sparkle"] .mochi-eye {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.mochibar[data-eye-style="dots"] .mochi-eye {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+}
+
+.mochi-cat-mouth {
+  display: none;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--mochi-eye);
+  margin: 0 -4px;
+  transform: translateY(2px);
+}
+
+.mochibar[data-eye-style="cat"] .mochi-cat-mouth {
+  display: inline-block;
+}
+
+.mochibar[data-eye-style="cat"] .mochi-eyes {
+  gap: 5px;
+}
+
 .mochi-face.is-blinking .mochi-eye {
-  height: 1.5px;
-  transform: scaleX(1.2);
+  height: 1.5px !important;
+  transform: scaleX(1.2) !important;
 }
 
 .mochi-face.is-happy .mochi-eye {
-  height: 3.5px;
-  border-radius: 6px 6px 0 0;
-  transform: translateY(-1px);
+  height: 3.5px !important;
+  border-radius: 6px 6px 0 0 !important;
+  transform: translateY(-1px) !important;
 }
 
 .mochibar.is-playing .mochi-eye {
@@ -455,7 +609,7 @@ body {
 
 .battery-ring {
   --bat-pct: 84%;
-  --bat-color: #30d158;
+  --bat-color: var(--accent);
   width: 19px;
   height: 19px;
   border-radius: 50%;
@@ -475,7 +629,7 @@ body {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: var(--notch-bg);
+  background: #08080c;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -574,7 +728,7 @@ body {
 }
 
 .header-left {
-  min-width: 110px;
+  min-width: 115px;
 }
 
 .view-title {
@@ -585,15 +739,16 @@ body {
 }
 
 .status-pill-toast {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--accent);
-  background: rgba(48, 209, 88, 0.14);
+  background: rgba(255, 255, 255, 0.1);
   padding: 1px 7px;
   border-radius: 999px;
   opacity: 0;
   transform: translateX(-4px);
   transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
 }
 
 .status-pill-toast.is-visible {
@@ -632,7 +787,7 @@ body {
 }
 
 .header-action-btn[aria-pressed="true"] {
-  background: rgba(48, 209, 88, 0.2);
+  background: rgba(255, 255, 255, 0.16);
   color: var(--accent);
 }
 
@@ -761,14 +916,23 @@ body {
 }
 
 /* ==========================================================================
-   SLIDE 0: MODULAR 2-SLOT WIDGETS (Borderless, No Card Headers)
+   LAYER 3: MODULAR WIDGETS (1-Slot, 2-Slot, or 3-Slot Borderless Grid)
    ========================================================================== */
 
 .widgets-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   height: 132px;
+}
+
+.widgets-grid[data-cols="1"] {
+  grid-template-columns: 1fr;
+}
+
+.widgets-grid[data-cols="3"] {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
 .widget-tile {
@@ -786,13 +950,13 @@ body {
   background: var(--notch-card-hover);
 }
 
-/* Dual-City World Clock */
+/* World Clock */
 .wc-list {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   height: 100%;
-  gap: 6px;
+  gap: 5px;
 }
 
 .wc-city-row {
@@ -807,30 +971,39 @@ body {
 .wc-city-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .wc-city-name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wc-city-tag {
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--text-secondary);
 }
 
 .wc-city-time {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+  flex-shrink: 0;
 }
 
-/* Hualien Sky Weather */
+.widgets-grid[data-cols="3"] .wc-city-time {
+  font-size: 13px;
+}
+
+/* Live Weather Tile */
 .weather-tile {
   position: relative;
   background: linear-gradient(145deg, rgba(56, 189, 248, 0.14), rgba(30, 41, 59, 0.25));
@@ -843,14 +1016,14 @@ body {
 }
 
 .weather-temp {
-  font-size: 28px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
 }
 
 .weather-icon-big {
-  font-size: 22px;
+  font-size: 21px;
 }
 
 .weather-bottom {
@@ -863,11 +1036,17 @@ body {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .weather-desc {
   font-size: 10px;
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Focus Pomodoro & Hydration */
@@ -881,13 +1060,20 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
 }
 
 .pomo-clock {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+}
+
+.pomo-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .pomo-start-btn {
@@ -895,9 +1081,9 @@ body {
   border-radius: 999px;
   background: var(--accent-purple);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 4px 9px;
   cursor: pointer;
   transition: transform 0.15s var(--spring-fluid), filter 0.15s ease;
 }
@@ -908,6 +1094,22 @@ body {
 
 .pomo-start-btn:active {
   transform: scale(0.92);
+}
+
+.pomo-reset-btn {
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.pomo-reset-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .pomo-dots-row {
@@ -931,7 +1133,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--text-secondary);
 }
 
@@ -961,7 +1163,7 @@ body {
   border-radius: 8px;
   padding: 3px 8px;
   text-align: right;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -977,12 +1179,16 @@ body {
   flex: 1;
 }
 
+.calc-keys.is-sci {
+  grid-template-columns: repeat(5, 1fr);
+}
+
 .calc-key {
   border: none;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.07);
   color: var(--text-primary);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.12s ease, transform 0.1s ease;
@@ -1006,8 +1212,58 @@ body {
   color: #050507;
 }
 
+/* Quick Sticky Note Widget */
+.note-tile {
+  padding: 9px 11px;
+  background: linear-gradient(155deg, rgba(250, 204, 21, 0.11), rgba(255, 255, 255, 0.04));
+}
+
+.note-textarea {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.note-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* Event Countdown Widget */
+.countdown-tile {
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.08));
+}
+
+.cd-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-big {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.cd-sub {
+  font-size: 9.5px;
+  color: var(--text-secondary);
+}
+
 /* ==========================================================================
-   SLIDE 1: MUSIC & SYNCED LYRICS (Nusa Layout)
+   SLIDE 1: MUSIC & SYNCED LYRICS
    ========================================================================== */
 
 .music-panel {
@@ -1179,14 +1435,16 @@ body {
   margin-top: 2px;
 }
 
-/* Synced Lyrics Feed */
+/* Synced Lyrics Feed (Isolated Vertical Scroll) */
 .lyrics-feed {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 3px;
   overflow-y: auto;
   scrollbar-width: none;
   padding: 2px 0;
+  scroll-behavior: smooth;
 }
 
 .lyrics-feed::-webkit-scrollbar {
@@ -1196,7 +1454,7 @@ body {
 .lyric-line {
   font-size: 11px;
   color: var(--text-muted);
-  transition: color 0.25s ease, font-size 0.25s ease, transform 0.25s ease;
+  transition: color 0.25s ease, font-size 0.25s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1252,7 +1510,7 @@ body {
   transform: scale(1.25);
 }
 
-/* Transport Controls (Double Chevron + White Play/Pause Circle) */
+/* Transport Controls */
 .transport-row {
   display: flex;
   align-items: center;
@@ -1260,7 +1518,7 @@ body {
 }
 
 .transport-side {
-  width: 84px;
+  width: 88px;
   display: flex;
   align-items: center;
 }
@@ -1319,7 +1577,6 @@ body {
   transform: scale(0.9);
 }
 
-/* Explicit SVG visibility toggle — never relies on [hidden] alone */
 .play-circle-btn .svg-pause {
   display: none;
 }
@@ -1353,7 +1610,7 @@ body {
 }
 
 /* ==========================================================================
-   SLIDE 2: TODOLIST (Nusa 2-Column Split)
+   SLIDE 2: TODOLIST
    ========================================================================== */
 
 .todo-split {
@@ -1411,7 +1668,7 @@ body {
 }
 
 .primary-pill {
-  background: rgba(48, 209, 88, 0.18);
+  background: rgba(255, 255, 255, 0.14);
   color: var(--accent);
 }
 
@@ -1560,7 +1817,7 @@ body {
 .shelf-drop-box {
   border: 1.5px dashed rgba(255, 255, 255, 0.18);
   border-radius: 14px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   text-align: center;
   cursor: pointer;
   display: flex;
@@ -1603,7 +1860,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: 10px;
   background: var(--notch-card);
 }
@@ -1611,18 +1868,19 @@ body {
 .shelf-item-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 
 .file-badge {
   font-size: 9px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 6px;
   background: rgba(56, 189, 248, 0.18);
   color: #38bdf8;
   text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .shelf-item-name {
@@ -1636,6 +1894,7 @@ body {
 .shelf-item-actions {
   display: flex;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .mini-chip-action {
@@ -1713,6 +1972,10 @@ body {
   padding: 6px 10px;
   border-radius: 10px;
   background: var(--notch-card);
+}
+
+.clip-row.is-pinned {
+  background: rgba(255, 255, 255, 0.085);
 }
 
 .clip-code {
@@ -1853,9 +2116,10 @@ body {
 
 .macos-settings-card {
   position: relative;
-  width: 620px;
-  max-width: 94vw;
-  height: 410px;
+  width: 680px;
+  max-width: 95vw;
+  height: 460px;
+  max-height: 90vh;
   border-radius: 18px;
   background: #1c1c1e;
   border: 1px solid rgba(255, 255, 255, 0.11);
@@ -1953,11 +2217,12 @@ body {
   color: #ffffff;
 }
 
-.rb-gray { background: #636366; }
+.rb-amber { background: #f59e0b; }
+.rb-indigo { background: #6366f1; }
 .rb-purple { background: #8b5cf6; }
 .rb-blue { background: #0a84ff; }
+.rb-pink { background: #ec4899; }
 .rb-green { background: #30d158; }
-.rb-slate { background: #48484a; }
 
 .settings-main {
   padding: 20px 22px;
@@ -1967,14 +2232,16 @@ body {
 .settings-title {
   font-size: 18px;
   font-weight: 700;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .setting-group-label {
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
-  margin: 12px 0 6px;
+  margin: 14px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .setting-card {
@@ -2002,6 +2269,36 @@ body {
   font-size: 11px;
   color: var(--text-secondary);
   margin-top: 1px;
+}
+
+/* Form Inputs inside Settings */
+.settings-select,
+.settings-input {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 12px;
+  padding: 5px 9px;
+  outline: none;
+}
+
+.settings-input {
+  width: 170px;
+}
+
+.settings-color {
+  width: 32px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-range {
+  width: 130px;
+  accent-color: var(--accent);
 }
 
 /* iOS Green Toggle */
@@ -2040,7 +2337,7 @@ body {
 }
 
 .ios-switch input:checked + .ios-slider {
-  background: #30d158;
+  background: var(--accent);
 }
 
 .ios-switch input:checked + .ios-slider::before {
@@ -2056,6 +2353,14 @@ body {
   border-radius: 9px;
 }
 
+.seg-row.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.seg-row.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .seg-opt {
   border: none;
   border-radius: 7px;
@@ -2063,7 +2368,7 @@ body {
   color: var(--text-secondary);
   font-size: 11.5px;
   font-weight: 600;
-  padding: 5px 0;
+  padding: 5px 8px;
   cursor: pointer;
 }
 
@@ -2090,8 +2395,27 @@ body {
 }
 
 .widget-pick-card.is-selected {
-  border-color: #30d158;
-  background: rgba(48, 209, 88, 0.08);
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.slot-order-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.slot-chip {
+  flex: 1;
+  min-width: 120px;
+  background: #262629;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
 }
 
 .preset-test-btn {
@@ -2111,6 +2435,31 @@ body {
 
 .preset-test-btn:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.city-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.city-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+}
+
+.city-pill button {
+  background: none;
+  border: none;
+  color: #ff453a;
+  cursor: pointer;
+  font-size: 11px;
 }
 
 /* Preview Modal */

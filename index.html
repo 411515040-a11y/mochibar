@@ -8,10 +8,15 @@
 </head>
 <body>
   <main class="desktop-stage" id="desktopStage">
+    <!-- Custom Wallpaper Image / Gradient Layer -->
+    <div class="wallpaper-custom-layer" id="wallpaperCustomLayer" aria-hidden="true"></div>
+
     <!-- Subtle Ambient Wallpaper Mesh -->
-    <div class="wallpaper-orb orb-1" aria-hidden="true"></div>
-    <div class="wallpaper-orb orb-2" aria-hidden="true"></div>
-    <div class="wallpaper-orb orb-3" aria-hidden="true"></div>
+    <div class="wallpaper-orbs" id="wallpaperOrbs" aria-hidden="true">
+      <div class="wallpaper-orb orb-1"></div>
+      <div class="wallpaper-orb orb-2"></div>
+      <div class="wallpaper-orb orb-3"></div>
+    </div>
 
     <!-- Discreet Top-Right Keyboard Hint Pill -->
     <button type="button" class="desktop-corner-pill" id="cornerHelpBtn" title="Keyboard Shortcuts & Quick Actions">
@@ -19,6 +24,13 @@
       <span>MochiBar</span>
       <kbd>Ctrl</kbd><kbd>Space</kbd>
     </button>
+
+    <!-- Optional Desktop Stage Watermark -->
+    <div class="desktop-stage-badge" id="desktopStageBadge" aria-hidden="true">
+      <span id="stageBadgeTitle">MochiBar Workspace</span>
+      <span class="stage-badge-sep">·</span>
+      <span id="stageBadgeSub">Press Ctrl + K for Quick Drop</span>
+    </div>
 
     <!-- LIVING MOCHI NOTCH -->
     <aside
@@ -65,8 +77,13 @@
             title="Mochi"
             aria-label="Poke Mochi"
           >
-            <span class="mochi-eyes">
+            <!-- Optional Wearable Props -->
+            <span class="mochi-prop prop-sprout" aria-hidden="true">🌱</span>
+            <span class="mochi-prop prop-crown" aria-hidden="true">👑</span>
+
+            <span class="mochi-eyes" id="mochiEyesWrap">
               <span class="mochi-eye" id="mochiEyeL"></span>
+              <span class="mochi-cat-mouth" aria-hidden="true">ω</span>
               <span class="mochi-eye" id="mochiEyeR"></span>
             </span>
             <span class="mochi-cheeks" aria-hidden="true">
@@ -148,7 +165,7 @@
               <input
                 type="text"
                 id="spotlightInput"
-                placeholder="Type a task, URL, math (24 * 7), or 'play lofi'..."
+                placeholder="Type a task, URL, math (2^8 + 45), or 'play lofi'..."
                 aria-label="Quick Drop command"
               />
               <button type="submit" class="spotlight-go-btn">Go</button>
@@ -161,7 +178,7 @@
 
             <div class="slides-viewport">
               <div class="slides-track" id="slidesTrack">
-                <!-- SLIDE 0: WIDGETS (2 Borderless Modular Cards) -->
+                <!-- SLIDE 0: WIDGETS (1, 2, or 3 Modular Cards) -->
                 <section class="slide-panel" aria-label="Widgets">
                   <div class="widgets-grid" id="widgetsGrid"></div>
                 </section>
@@ -209,7 +226,10 @@
                     </div>
 
                     <div class="transport-row">
-                      <div class="transport-side"></div>
+                      <div class="transport-side">
+                        <button type="button" class="mini-chip-action" id="importAudioBtn" title="Import local audio file">+ Audio</button>
+                        <input type="file" id="audioFilePicker" accept="audio/*" hidden />
+                      </div>
                       <div class="transport-center">
                         <button type="button" class="skip-btn" id="prevTrackBtn" aria-label="Previous Track">«</button>
                         <button type="button" class="play-circle-btn" id="playPauseBtn" aria-label="Play or Pause">
@@ -231,14 +251,14 @@
                   </div>
                 </section>
 
-                <!-- SLIDE 2: TODOLIST (Nusa 2-Column Layout) -->
+                <!-- SLIDE 2: TODOLIST -->
                 <section class="slide-panel" aria-label="TodoList">
                   <div class="todo-split">
                     <div class="todo-left-col">
                       <div class="todo-ratio" id="todoRatio">0/0</div>
                       <div class="todo-caption">Task Done Today</div>
                       <div class="todo-actions">
-                        <button type="button" class="pill-btn primary-pill" id="addTodoToggleBtn">+ Add Task</button>
+                        <button type="button" class="pill-btn primary-pill" id="addTodoToggleBtn">+ Add</button>
                         <button type="button" class="pill-btn" id="editTodoToggleBtn">Edit</button>
                       </div>
                     </div>
@@ -290,7 +310,7 @@
             <button type="button" class="c-dot" data-slide="4" aria-label="Clipboard"></button>
           </div>
 
-          <!-- Floating Bottom Bubble Dock (Icon-Only until Hover) -->
+          <!-- Floating Bottom Bubble Dock -->
           <nav class="bubble-dock" aria-label="MochiBar Dock">
             <button type="button" class="dock-item is-active" data-slide="0">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -314,7 +334,7 @@
             </button>
             <span class="dock-sep" aria-hidden="true"></span>
             <button type="button" class="dock-item" id="settingsOpenBtn">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               <span class="dock-text">Settings</span>
             </button>
           </nav>
@@ -322,7 +342,7 @@
       </div>
     </aside>
 
-    <!-- macOS-Style Settings Modal -->
+    <!-- macOS-Style Multi-Layer Personalization Modal -->
     <div class="modal-backdrop-layer" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-scrim" id="settingsScrim"></div>
       <div class="macos-settings-card">
@@ -333,31 +353,35 @@
             <span class="win-dot dot-green"></span>
           </div>
           <div class="rail-items" id="settingsNav">
-            <button type="button" class="rail-btn is-active" data-tab="general">
-              <span class="rail-badge rb-gray">⚙</span>
-              <span>General</span>
+            <button type="button" class="rail-btn is-active" data-tab="profiles">
+              <span class="rail-badge rb-amber">★</span>
+              <span>Profiles</span>
             </button>
-            <button type="button" class="rail-btn" data-tab="appearance">
+            <button type="button" class="rail-btn" data-tab="desktop">
+              <span class="rail-badge rb-indigo">🖥</span>
+              <span>Desktop Layer</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="notch">
               <span class="rail-badge rb-purple">✦</span>
-              <span>Appearance</span>
+              <span>Notch &amp; Mochi</span>
             </button>
             <button type="button" class="rail-btn" data-tab="widgets">
               <span class="rail-badge rb-blue">⊞</span>
               <span>Widgets</span>
             </button>
+            <button type="button" class="rail-btn" data-tab="lists">
+              <span class="rail-badge rb-pink">♫</span>
+              <span>Media &amp; Lists</span>
+            </button>
             <button type="button" class="rail-btn" data-tab="shortcuts">
               <span class="rail-badge rb-green">⌘</span>
               <span>Shortcuts &amp; Demo</span>
-            </button>
-            <button type="button" class="rail-btn" data-tab="about">
-              <span class="rail-badge rb-slate">ⓘ</span>
-              <span>About</span>
             </button>
           </div>
         </aside>
 
         <div class="settings-main">
-          <h2 class="settings-title" id="settingsTitle">General</h2>
+          <h2 class="settings-title" id="settingsTitle">Profiles</h2>
           <div class="settings-body" id="settingsBody"></div>
         </div>
       </div>
