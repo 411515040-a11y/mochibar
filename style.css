@@ -1522,6 +1522,19 @@ body {
   text-overflow: ellipsis;
 }
 
+.zh-empty-prompt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  padding: 4px;
+}
+
 /* ==========================================================================
    SLIDE 1: MUSIC & SYNCED LYRICS
    ========================================================================== */
@@ -2083,6 +2096,7 @@ body {
 }
 
 .shelf-drop-box {
+  flex: 1;
   border: 1.5px dashed rgba(255, 255, 255, 0.18);
   border-radius: 14px;
   padding: 8px 12px;
@@ -2090,8 +2104,15 @@ body {
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.shelf-drop-box[hidden],
+.shelf-scroll[hidden] {
+  display: none !important;
 }
 
 .shelf-drop-box:hover {
@@ -2113,9 +2134,6 @@ body {
 .shelf-scroll {
   flex: 1;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
   scrollbar-width: none;
 }
 
@@ -2123,46 +2141,161 @@ body {
   display: none;
 }
 
-.shelf-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.shelf-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  padding: 5px 9px;
-  border-radius: 10px;
+  padding: 2px 0;
+}
+
+.shelf-tile {
+  position: relative;
   background: var(--notch-card);
-}
-
-.shelf-item-info {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 8px 6px 6px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 7px;
-  min-width: 0;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
 }
 
-.file-badge {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 2px 5px;
-  border-radius: 6px;
-  background: rgba(56, 189, 248, 0.18);
-  color: #38bdf8;
-  text-transform: uppercase;
+.shelf-tile:hover,
+.shelf-tile:focus-within {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.shelf-tile-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
   flex-shrink: 0;
 }
 
-.shelf-item-name {
-  font-size: 11.5px;
+.shelf-tile-icon.is-pdf { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+.shelf-tile-icon.is-code { background: rgba(168, 85, 247, 0.16); color: #c084fc; }
+.shelf-tile-icon.is-url { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+.shelf-tile-icon.is-doc { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+.shelf-tile-icon.is-img { background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+.shelf-tile-icon.is-other { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+
+.shelf-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+  display: block;
+}
+
+.shelf-tile-ext {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.shelf-tile-name {
+  font-size: 10.5px;
   font-weight: 500;
+  color: var(--text-primary);
+  width: 100%;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.shelf-item-actions {
+.shelf-tile-actions {
+  position: absolute;
+  inset: 4px 4px auto 4px;
   display: flex;
-  gap: 4px;
-  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(12, 13, 18, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px) scale(0.96);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 3;
+}
+
+.shelf-tile:hover .shelf-tile-actions,
+.shelf-tile:focus-within .shelf-tile-actions {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.shelf-act-btn {
+  border: none;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 4px;
+  cursor: pointer;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.shelf-act-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.shelf-act-btn.is-danger:hover {
+  background: rgba(255, 69, 58, 0.28);
+  color: #ff6961;
+}
+
+.shelf-add-tile {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1.5px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 8px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  min-height: 70px;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.shelf-add-tile:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+
+.shelf-add-plus {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .mini-chip-action {
@@ -2744,6 +2877,77 @@ body {
   color: #ff453a;
   cursor: pointer;
   font-size: 11px;
+}
+
+.habit-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.habit-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.habit-edit-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.settings-num-input {
+  width: 72px;
+  text-align: center;
+}
+
+.zh-creator-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr 1.3fr auto;
+  gap: 5px;
+  align-items: center;
+}
+
+.zh-creator-grid .settings-input {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.zh-deck-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 165px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.zh-deck-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+}
+
+.zh-deck-meta {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.zh-deck-sub {
+  color: var(--text-secondary);
+  font-size: 10.5px;
 }
 
 .preview-dialog {

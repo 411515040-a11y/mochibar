@@ -46,7 +46,7 @@
     { name: "New York", lat: 40.712, lon: -74.006, tz: "America/New_York" },
   ];
 
-  const ZHUYIN_CARDS = [
+  const DEFAULT_ZHUYIN_CARDS = [
     { hanzi: "加油", zhuyin: "ㄐㄧㄚ ㄧㄡˊ", pinyin: "jiā yóu", meaning: "Keep going! / You got this" },
     { hanzi: "專注", zhuyin: "ㄓㄨㄢ ㄓㄨˋ", pinyin: "zhuān zhù", meaning: "Focus / Concentrate" },
     { hanzi: "靈感", zhuyin: "ㄌㄧㄥˊ ㄍㄢˇ", pinyin: "líng gǎn", meaning: "Inspiration" },
@@ -54,6 +54,16 @@
     { hanzi: "程式設計", zhuyin: "ㄔㄥˊ ㄕˋ ㄕㄜˋ ㄐㄧˋ", pinyin: "chéng shì shè jì", meaning: "Programming" },
     { hanzi: "花蓮", zhuyin: "ㄏㄨㄚ ㄌㄧㄢˊ", pinyin: "Huā lián", meaning: "Hualien" },
   ];
+
+  const DEFAULT_HABIT_CONFIG = {
+    streak: 5,
+    items: [
+      { label: "💻 Code", done: true },
+      { label: "🈳 Zhuyin", done: false },
+      { label: "💧 Hydrate", done: true },
+      { label: "📐 Calculus", done: false },
+    ],
+  };
 
   const DEFAULT_TRACKS = [
     {
@@ -207,20 +217,13 @@
         from: "USD",
         to: "TWD",
       },
-      habit: {
-        streak: 5,
-        items: [
-          { label: "💻 Code", done: true },
-          { label: "🈳 Zhuyin", done: false },
-          { label: "💧 Hydrate", done: true },
-          { label: "📐 Calculus", done: false },
-        ],
-      },
+      habit: structuredClone(DEFAULT_HABIT_CONFIG),
       colorpicker: {
         hex: "#30D158",
       },
       translator: {
         index: 0,
+        cards: structuredClone(DEFAULT_ZHUYIN_CARDS),
       },
     },
     waterCups: 4,
@@ -391,6 +394,12 @@
       const merged = mergeDeep(defaultState, saved);
       if (!Array.isArray(merged.activeWidgets) || merged.activeWidgets.length < 3) {
         merged.activeWidgets = ["clock", "pomodoro", "weather"];
+      }
+      if (!Array.isArray(merged.widgetConfig?.translator?.cards)) {
+        merged.widgetConfig.translator.cards = structuredClone(DEFAULT_ZHUYIN_CARDS);
+      }
+      if (!Array.isArray(merged.widgetConfig?.habit?.items)) {
+        merged.widgetConfig.habit.items = structuredClone(DEFAULT_HABIT_CONFIG.items);
       }
       return merged;
     } catch {
@@ -983,19 +992,24 @@
       } else if (wId === "habit") {
         tile.classList.add("habit-tile");
         const hCfg = state.widgetConfig.habit;
-        const doneAll = hCfg.items.every((x) => x.done);
+        const items = hCfg.items || [];
+        const doneAll = items.length > 0 && items.every((x) => x.done);
         tile.innerHTML = `
           <div class="habit-head">
             <span>Daily Habits</span>
-            <span class="habit-streak">🔥 ${hCfg.streak + (doneAll ? 1 : 0)}d</span>
+            <span class="habit-streak">🔥 ${(hCfg.streak || 0) + (doneAll ? 1 : 0)}d</span>
           </div>
-          <div class="habit-grid">
-            ${hCfg.items
-              .map(
-                (item, idx) => `<button type="button" class="habit-btn ${item.done ? "is-done" : ""}" data-hidx="${idx}">${item.done ? "✓ " : ""}${escapeHtml(item.label)}</button>`
-              )
-              .join("")}
-          </div>
+          ${
+            items.length
+              ? `<div class="habit-grid">
+                  ${items
+                    .map(
+                      (item, idx) => `<button type="button" class="habit-btn ${item.done ? "is-done" : ""}" data-hidx="${idx}">${item.done ? "✓ " : ""}${escapeHtml(item.label)}</button>`
+                    )
+                    .join("")}
+                </div>`
+              : `<div class="zh-empty-prompt"><span>No habits yet — add in Settings</span></div>`
+          }
         `;
       } else if (wId === "breathe") {
         tile.classList.add("breathe-tile");
@@ -1023,21 +1037,26 @@
         `;
       } else if (wId === "translator") {
         tile.classList.add("zh-tile");
-        const card = ZHUYIN_CARDS[state.widgetConfig.translator.index % ZHUYIN_CARDS.length];
-        tile.innerHTML = `
-          <div class="zh-top">
-            <span class="zh-hanzi">${escapeHtml(card.hanzi)}</span>
-            <span class="zh-zhuyin">${escapeHtml(card.zhuyin)}</span>
-          </div>
-          <div class="zh-pinyin">${escapeHtml(card.pinyin)}</div>
-          <div class="zh-bottom">
-            <span class="zh-meaning">${escapeHtml(card.meaning)}</span>
-            <div style="display:flex;gap:3px">
-              <button type="button" class="mini-chip-action" id="zhSpeakBtn" title="Pronounce">🔊</button>
-              <button type="button" class="mini-chip-action" id="zhNextBtn" title="Next Card">→</button>
+        const cards = state.widgetConfig.translator.cards || [];
+        if (!cards.length) {
+          tile.innerHTML = `<div class="zh-empty-prompt"><span>No cards yet — add in Settings</span></div>`;
+        } else {
+          const card = cards[state.widgetConfig.translator.index % cards.length];
+          tile.innerHTML = `
+            <div class="zh-top">
+              <span class="zh-hanzi">${escapeHtml(card.hanzi)}</span>
+              <span class="zh-zhuyin">${escapeHtml(card.zhuyin)}</span>
             </div>
-          </div>
-        `;
+            <div class="zh-pinyin">${escapeHtml(card.pinyin)}</div>
+            <div class="zh-bottom">
+              <span class="zh-meaning">${escapeHtml(card.meaning)}</span>
+              <div style="display:flex;gap:3px">
+                <button type="button" class="mini-chip-action" id="zhSpeakBtn" title="Pronounce">🔊</button>
+                <button type="button" class="mini-chip-action" id="zhNextBtn" title="Next Card">→</button>
+              </div>
+            </div>
+          `;
+        }
       }
 
       grid.appendChild(tile);
@@ -1231,12 +1250,16 @@
     const zhNextBtn = $("zhNextBtn");
     if (zhNextBtn) {
       zhNextBtn.addEventListener("click", () => {
-        state.widgetConfig.translator.index = (state.widgetConfig.translator.index + 1) % ZHUYIN_CARDS.length;
+        const cards = state.widgetConfig.translator.cards || [];
+        if (!cards.length) return;
+        state.widgetConfig.translator.index = (state.widgetConfig.translator.index + 1) % cards.length;
         saveState();
         renderWidgets();
       });
       $("zhSpeakBtn").addEventListener("click", () => {
-        const card = ZHUYIN_CARDS[state.widgetConfig.translator.index % ZHUYIN_CARDS.length];
+        const cards = state.widgetConfig.translator.cards || [];
+        if (!cards.length) return;
+        const card = cards[state.widgetConfig.translator.index % cards.length];
         if ("speechSynthesis" in window) {
           const utter = new SpeechSynthesisUtterance(card.hanzi);
           utter.lang = "zh-TW";
@@ -1503,64 +1526,160 @@
     });
   }
 
+  function getShelfIconMeta(item) {
+    const rawExt = (item.type || item.name?.split(".").pop() || "FILE").toUpperCase();
+    const nameExt = (item.name?.split(".").pop() || "").toUpperCase();
+    const isUrl = rawExt === "URL" || rawExt === "LINK" || Boolean(item.url);
+
+    if (rawExt === "PDF" || nameExt === "PDF") {
+      return {
+        cls: "is-pdf",
+        ext: "PDF",
+        svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>`,
+      };
+    }
+    if (["JS", "TS", "JSX", "TSX", "PY", "C", "CPP", "H", "HTML", "CSS", "JSON"].includes(rawExt) || ["JS", "PY", "C", "CPP", "HTML", "CSS", "JSON"].includes(nameExt)) {
+      return {
+        cls: "is-code",
+        ext: rawExt === "URL" ? nameExt : rawExt,
+        svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
+      };
+    }
+    if (isUrl) {
+      return {
+        cls: "is-url",
+        ext: "URL",
+        svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      };
+    }
+    if (["DOC", "DOCX", "TXT", "MD", "CSV", "RTF"].includes(rawExt) || ["DOC", "DOCX", "TXT", "MD", "CSV"].includes(nameExt)) {
+      return {
+        cls: "is-doc",
+        ext: rawExt,
+        svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+      };
+    }
+    if (item.mime?.startsWith("image/") || ["PNG", "JPG", "JPEG", "GIF", "WEBP", "SVG"].includes(rawExt)) {
+      return {
+        cls: "is-img",
+        ext: rawExt,
+        svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+      };
+    }
+    return {
+      cls: "is-other",
+      ext: rawExt.slice(0, 4),
+      svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>`,
+    };
+  }
+
+  async function openShelfPreview(item) {
+    if (!item) return;
+    $("previewHeading").textContent = item.name;
+    const body = $("previewContent");
+    const storedData = item.hasBlob ? await idbGet(`shelf_${item.id}`) : null;
+
+    if (storedData && item.mime?.startsWith("image/")) {
+      body.innerHTML = `<img src="${storedData}" alt="${escapeHtml(item.name)}" />`;
+    } else if (item.url) {
+      body.innerHTML = `<p>Link saved on Shelf:</p><p style="margin-top:8px"><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" style="color:#38bdf8">${escapeHtml(item.url)}</a></p>`;
+    } else {
+      body.textContent = storedData || item.content || `File ready: ${item.name}`;
+    }
+    $("previewModal").classList.add("is-open");
+  }
+
   function renderShelf() {
+    const dropBox = $("shelfDropBox");
     const scroll = $("shelfScroll");
+
     if (!state.shelf.length) {
-      scroll.innerHTML = `<div class="empty-state-box"><span>Shelf is empty</span></div>`;
+      if (dropBox) dropBox.hidden = false;
+      scroll.hidden = true;
+      scroll.innerHTML = "";
       return;
     }
 
-    scroll.innerHTML = state.shelf
-      .map(
-        (item) => `
-        <div class="shelf-item">
-          <div class="shelf-item-info">
-            <span class="file-badge">${escapeHtml(item.type)}</span>
-            <span class="shelf-item-name">${escapeHtml(item.name)}</span>
-          </div>
-          <div class="shelf-item-actions">
-            <button type="button" class="mini-chip-action" data-preview="${item.id}" title="Preview">Open</button>
-            <button type="button" class="mini-chip-action" data-copy-shelf="${item.id}" title="Copy link or text">Copy</button>
-            <button type="button" class="mini-chip-action" data-dl-shelf="${item.id}" title="Download">⬇</button>
-            <button type="button" class="mini-chip-action" data-rm-shelf="${item.id}" title="Remove">✕</button>
-          </div>
-        </div>`
-      )
+    if (dropBox) dropBox.hidden = true;
+    scroll.hidden = false;
+
+    const tilesHtml = state.shelf
+      .map((item) => {
+        const meta = getShelfIconMeta(item);
+        return `
+          <div class="shelf-tile" data-tile-id="${item.id}" tabindex="0" title="${escapeHtml(item.name)}">
+            <div class="shelf-tile-actions">
+              <button type="button" class="shelf-act-btn" data-preview="${item.id}" title="Preview">Open</button>
+              <button type="button" class="shelf-act-btn" data-copy-shelf="${item.id}" title="Copy link or text">Copy</button>
+              <button type="button" class="shelf-act-btn" data-dl-shelf="${item.id}" title="Download">⬇</button>
+              <button type="button" class="shelf-act-btn is-danger" data-rm-shelf="${item.id}" title="Remove">✕</button>
+            </div>
+            <div class="shelf-tile-icon ${meta.cls}" data-thumb-id="${item.id}">
+              ${meta.svg}
+              <span class="shelf-tile-ext">${escapeHtml(meta.ext)}</span>
+            </div>
+            <span class="shelf-tile-name">${escapeHtml(item.name)}</span>
+          </div>`;
+      })
       .join("");
 
-    scroll.querySelectorAll("[data-preview]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const item = state.shelf.find((x) => x.id === btn.dataset.preview);
-        if (!item) return;
-        $("previewHeading").textContent = item.name;
-        const body = $("previewContent");
-        const storedData = item.hasBlob ? await idbGet(`shelf_${item.id}`) : null;
+    scroll.innerHTML = `
+      <div class="shelf-icon-grid">
+        ${tilesHtml}
+        <button type="button" class="shelf-add-tile" id="shelfAddTile" title="Add files to Shelf">
+          <span class="shelf-add-plus">+</span>
+          <span class="shelf-tile-name">Add</span>
+        </button>
+      </div>
+    `;
 
-        if (storedData && item.mime?.startsWith("image/")) {
-          body.innerHTML = `<img src="${storedData}" alt="${escapeHtml(item.name)}" />`;
-        } else if (item.url) {
-          body.innerHTML = `<p>Link saved on Shelf:</p><p style="margin-top:8px"><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" style="color:#38bdf8">${escapeHtml(item.url)}</a></p>`;
-        } else {
-          body.textContent = storedData || item.content || `File ready: ${item.name}`;
-        }
-        $("previewModal").classList.add("is-open");
+    // Hydrate image thumbnails asynchronously from IndexedDB
+    state.shelf.forEach(async (item) => {
+      if (!item.hasBlob || !item.mime?.startsWith("image/")) return;
+      const storedData = await idbGet(`shelf_${item.id}`);
+      const iconEl = scroll.querySelector(`.shelf-tile-icon[data-thumb-id="${item.id}"]`);
+      if (storedData && typeof storedData === "string" && storedData.startsWith("data:image/") && iconEl?.isConnected) {
+        iconEl.innerHTML = `<img class="shelf-thumb" src="${storedData}" alt="${escapeHtml(item.name)}" />`;
+      }
+    });
+
+    const addTile = $("shelfAddTile");
+    if (addTile) {
+      addTile.addEventListener("click", () => $("shelfFilePicker")?.click());
+    }
+
+    scroll.querySelectorAll(".shelf-tile").forEach((tile) => {
+      tile.addEventListener("click", (e) => {
+        if (e.target.closest(".shelf-tile-actions")) return;
+        const item = state.shelf.find((x) => x.id === tile.dataset.tileId);
+        openShelfPreview(item);
+      });
+    });
+
+    scroll.querySelectorAll("[data-preview]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const item = state.shelf.find((x) => x.id === btn.dataset.preview);
+        openShelfPreview(item);
       });
     });
 
     scroll.querySelectorAll("[data-copy-shelf]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
         const item = state.shelf.find((x) => x.id === btn.dataset.copyShelf);
         if (!item) return;
         const storedData = item.hasBlob ? await idbGet(`shelf_${item.id}`) : null;
         const payload = item.url || (typeof storedData === "string" && !storedData.startsWith("data:") ? storedData : item.content || item.name);
         navigator.clipboard?.writeText(payload).catch(() => {});
-        btn.textContent = "Copied";
+        btn.textContent = "✓";
         setTimeout(() => (btn.textContent = "Copy"), 1200);
       });
     });
 
     scroll.querySelectorAll("[data-dl-shelf]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
         const item = state.shelf.find((x) => x.id === btn.dataset.dlShelf);
         if (!item) return;
         const storedData = item.hasBlob ? await idbGet(`shelf_${item.id}`) : null;
@@ -1578,7 +1697,8 @@
     });
 
     scroll.querySelectorAll("[data-rm-shelf]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const id = btn.dataset.rmShelf;
         idbDelete(`shelf_${id}`);
         state.shelf = state.shelf.filter((x) => x.id !== id);
@@ -1604,6 +1724,7 @@
       const reader = new FileReader();
       reader.onload = async () => {
         await idbSet(`shelf_${id}`, reader.result);
+        if (file.type.startsWith("image/")) renderShelf();
       };
       if (file.type.startsWith("text/") || /\.(md|js|py|c|cpp|json|txt|csv|html|css)$/i.test(file.name)) {
         reader.readAsText(file);
@@ -2341,6 +2462,63 @@
             <input type="datetime-local" class="settings-input" id="cdTargetInput" value="${escapeHtml(wCfg.countdown.target)}" />
           </div>
         </div>
+
+        <div class="setting-group-label">Daily Habits Personalization</div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-info-title">Streak (days)</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="number" min="0" max="9999" class="settings-input settings-num-input" id="habitStreakInput" value="${Number(wCfg.habit.streak) || 0}" />
+              <button type="button" class="mini-chip-action" id="resetHabitsBtn">Reset</button>
+            </div>
+          </div>
+          <div class="habit-edit-list">
+            ${(wCfg.habit.items || [])
+              .map(
+                (item, idx) => `
+              <div class="habit-edit-row">
+                <input type="text" class="settings-input habit-edit-input" data-habit-edit="${idx}" value="${escapeHtml(item.label)}" maxlength="24" placeholder="Habit label..." />
+                <button type="button" class="mini-chip-action" data-habit-del="${idx}" title="Delete habit">✕</button>
+              </div>`
+              )
+              .join("")}
+          </div>
+          <div class="setting-row">
+            <span class="setting-info-sub">${(wCfg.habit.items || []).length} / 6 habits</span>
+            <button type="button" class="mini-chip-action" id="addHabitBtn" ${(wCfg.habit.items || []).length >= 6 ? "disabled" : ""}>+ Add Habit</button>
+          </div>
+        </div>
+
+        <div class="setting-group-label">Mandarin &amp; Zhuyin Deck</div>
+        <div class="setting-card">
+          <div class="zh-creator-grid">
+            <input type="text" class="settings-input" id="zhNewHanzi" placeholder="Hanzi" />
+            <input type="text" class="settings-input" id="zhNewZhuyin" placeholder="Zhuyin" />
+            <input type="text" class="settings-input" id="zhNewPinyin" placeholder="Pinyin" />
+            <input type="text" class="settings-input" id="zhNewMeaning" placeholder="Meaning" />
+            <button type="button" class="mini-chip-action" id="addZhCardBtn">Add</button>
+          </div>
+          <div class="zh-deck-list">
+            ${(wCfg.translator.cards || [])
+              .map(
+                (card, idx) => `
+              <div class="zh-deck-row">
+                <div class="zh-deck-meta">
+                  <strong>${escapeHtml(card.hanzi)}</strong>
+                  <span class="zh-deck-sub">${escapeHtml(card.zhuyin)}</span>
+                  <span class="zh-deck-sub">${escapeHtml(card.pinyin)}</span>
+                  <span class="zh-deck-sub">— ${escapeHtml(card.meaning)}</span>
+                </div>
+                <button type="button" class="mini-chip-action" data-zh-del="${idx}" title="Delete card">✕</button>
+              </div>`
+              )
+              .join("") || `<div class="zh-deck-sub">Deck is empty. Add a card above or reset defaults.</div>`}
+          </div>
+          <div class="setting-row">
+            <span class="setting-info-sub">${(wCfg.translator.cards || []).length} card(s) in deck</span>
+            <button type="button" class="mini-chip-action" id="resetZhDeckBtn">Reset Defaults</button>
+          </div>
+        </div>
       `;
 
       body.querySelectorAll("[data-cols]").forEach((b) => {
@@ -2462,6 +2640,90 @@
         state.widgetConfig.countdown.target = e.target.value;
         saveState();
         renderWidgets();
+      });
+
+      // Daily Habits personalization listeners
+      $("habitStreakInput").addEventListener("input", (e) => {
+        state.widgetConfig.habit.streak = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        renderWidgets();
+      });
+
+      body.querySelectorAll("[data-habit-edit]").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          const idx = Number(inp.dataset.habitEdit);
+          if (state.widgetConfig.habit.items[idx]) {
+            state.widgetConfig.habit.items[idx].label = inp.value;
+            saveState();
+            renderWidgets();
+          }
+        });
+      });
+
+      body.querySelectorAll("[data-habit-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.widgetConfig.habit.items.splice(Number(btn.dataset.habitDel), 1);
+          saveState();
+          renderWidgets();
+          renderSettingsTab("widgets");
+        });
+      });
+
+      $("addHabitBtn").addEventListener("click", () => {
+        if (state.widgetConfig.habit.items.length >= 6) return;
+        state.widgetConfig.habit.items.push({ label: "✨ New Habit", done: false });
+        saveState();
+        renderWidgets();
+        renderSettingsTab("widgets");
+      });
+
+      $("resetHabitsBtn").addEventListener("click", () => {
+        state.widgetConfig.habit = structuredClone(DEFAULT_HABIT_CONFIG);
+        saveState();
+        renderWidgets();
+        renderSettingsTab("widgets");
+      });
+
+      // Mandarin & Zhuyin Deck listeners
+      $("addZhCardBtn").addEventListener("click", () => {
+        const hanzi = $("zhNewHanzi").value.trim();
+        const zhuyin = $("zhNewZhuyin").value.trim();
+        const pinyin = $("zhNewPinyin").value.trim();
+        const meaning = $("zhNewMeaning").value.trim();
+        if (!hanzi && !meaning) return;
+        if (!Array.isArray(state.widgetConfig.translator.cards)) {
+          state.widgetConfig.translator.cards = [];
+        }
+        state.widgetConfig.translator.cards.push({
+          hanzi: hanzi || meaning,
+          zhuyin: zhuyin || "—",
+          pinyin: pinyin || "—",
+          meaning: meaning || hanzi,
+        });
+        state.widgetConfig.translator.index = state.widgetConfig.translator.cards.length - 1;
+        saveState();
+        renderWidgets();
+        renderSettingsTab("widgets");
+      });
+
+      body.querySelectorAll("[data-zh-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.zhDel);
+          state.widgetConfig.translator.cards.splice(idx, 1);
+          const len = state.widgetConfig.translator.cards.length;
+          state.widgetConfig.translator.index = len ? state.widgetConfig.translator.index % len : 0;
+          saveState();
+          renderWidgets();
+          renderSettingsTab("widgets");
+        });
+      });
+
+      $("resetZhDeckBtn").addEventListener("click", () => {
+        state.widgetConfig.translator.cards = structuredClone(DEFAULT_ZHUYIN_CARDS);
+        state.widgetConfig.translator.index = 0;
+        saveState();
+        renderWidgets();
+        renderSettingsTab("widgets");
       });
     } else if (tab === "lists") {
       body.innerHTML = `

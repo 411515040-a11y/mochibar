@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="black-sesame">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MochiBar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="desktop-stage" id="desktopStage">
+    <!-- Custom Wallpaper Image / Gradient Layer -->
+    <div class="wallpaper-custom-layer" id="wallpaperCustomLayer" aria-hidden="true"></div>
+
+    <!-- Subtle Ambient Wallpaper Mesh -->
+    <div class="wallpaper-orbs" id="wallpaperOrbs" aria-hidden="true">
+      <div class="wallpaper-orb orb-1"></div>
+      <div class="wallpaper-orb orb-2"></div>
+      <div class="wallpaper-orb orb-3"></div>
+    </div>
+
+    <!-- Discreet Top-Right Keyboard Hint Pill -->
+    <button type="button" class="desktop-corner-pill" id="cornerHelpBtn" title="Keyboard Shortcuts & Quick Actions">
+      <span class="corner-dot"></span>
+      <span>MochiBar</span>
+      <kbd>Ctrl</kbd><kbd>Space</kbd>
+    </button>
+
+    <!-- Optional Desktop Stage Watermark -->
+    <div class="desktop-stage-badge" id="desktopStageBadge" aria-hidden="true">
+      <span id="stageBadgeTitle">MochiBar Workspace</span>
+      <span class="stage-badge-sep">·</span>
+      <span id="stageBadgeSub">Press Ctrl + K for Quick Drop</span>
+    </div>
+
+    <!-- LIVING MOCHI NOTCH -->
+    <aside
+      class="mochibar"
+      id="mochibar"
+      role="region"
+      aria-label="MochiBar Dynamic Notch"
+      aria-expanded="false"
+    >
+      <!-- Outward Top-Bezel Concave Ear Fillets -->
+      <svg class="notch-ear ear-left" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M18 0 H0 C9.94 0 18 8.06 18 18 Z" />
+      </svg>
+      <svg class="notch-ear ear-right" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M0 0 H18 C8.06 0 0 8.06 0 18 Z" />
+      </svg>
+
+      <!-- Ambient Album Glow Aura -->
+      <div class="notch-ambient-glow" id="notchAmbientGlow" aria-hidden="true"></div>
+
+      <div class="notch-shell" id="notchShell">
+        <!-- File Drag-Over Curtain -->
+        <div class="drop-curtain" id="dropCurtain" aria-hidden="true">
+          <div class="drop-curtain-ring">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Drop to Shelf</span>
+          </div>
+        </div>
+
+        <!-- RESTING STATE: Living Mochi Silhouette -->
+        <div class="notch-resting" id="notchResting">
+          <div class="focus-headband" aria-hidden="true"></div>
+          <div class="music-ear-arc arc-left" aria-hidden="true"></div>
+          <div class="music-ear-arc arc-right" aria-hidden="true"></div>
+
+          <button
+            type="button"
+            class="mochi-face"
+            id="mochiFace"
+            title="Mochi"
+            aria-label="Poke Mochi"
+          >
+            <span class="mochi-prop prop-sprout" aria-hidden="true">🌱</span>
+            <span class="mochi-prop prop-crown" aria-hidden="true">👑</span>
+
+            <span class="mochi-eyes" id="mochiEyesWrap">
+              <span class="mochi-eye" id="mochiEyeL"></span>
+              <span class="mochi-cat-mouth" aria-hidden="true">ω</span>
+              <span class="mochi-eye" id="mochiEyeR"></span>
+            </span>
+            <span class="mochi-cheeks" aria-hidden="true">
+              <span class="mochi-cheek"></span>
+              <span class="mochi-cheek"></span>
+            </span>
+          </button>
+
+          <div class="resting-telemetry">
+            <div class="battery-ring" id="restingBattery" title="Battery Status">
+              <div class="battery-core">
+                <svg class="bolt-svg" width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+              </div>
+            </div>
+
+            <span class="resting-clock" id="restingClock">--:--</span>
+
+            <div class="resting-eq" id="restingEq" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXPANDED STATE: Isolated Section Carousel -->
+        <div class="notch-expanded" id="notchExpanded">
+          <!-- Shared Top Status Bar -->
+          <header class="notch-header">
+            <div class="header-left">
+              <span class="view-title" id="viewTitle">Widgets</span>
+              <span class="status-pill-toast" id="statusToast"></span>
+            </div>
+
+            <div class="header-center">
+              <div class="battery-ring battery-ring-sm" id="expandedBattery" title="Battery Status">
+                <div class="battery-core">
+                  <svg class="bolt-svg" width="7" height="7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                </div>
+              </div>
+              <span class="header-datetime" id="headerDateTime">Sun 6 Dec 2026 · --:--</span>
+            </div>
+
+            <div class="header-right">
+              <button
+                type="button"
+                class="header-action-btn"
+                id="spotlightToggleBtn"
+                aria-expanded="false"
+                title="Quick Drop & Command Bar (Ctrl + K)"
+                aria-label="Quick Drop"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="header-action-btn"
+                id="pinNotchBtn"
+                aria-pressed="false"
+                title="Pin Notch Open (Ctrl + Space)"
+                aria-label="Pin Notch"
+              >
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 17v5" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- Collapsible Inline Spotlight / Smart Quick-Drop Drawer -->
+          <div class="spotlight-drawer" id="spotlightDrawer">
+            <form class="spotlight-form" id="spotlightForm" autocomplete="off">
+              <input
+                type="text"
+                id="spotlightInput"
+                placeholder="Type a task, URL, math (2^8 + 45), or 'play lofi'..."
+                aria-label="Quick Drop command"
+              />
+              <button type="submit" class="spotlight-go-btn">Go</button>
+            </form>
+          </div>
+
+          <!-- Horizontal Sliding Carousel (Zero Edge Bleed) -->
+          <div class="carousel-stage" id="carouselStage">
+            <button type="button" class="nav-chevron prev" id="prevSlideBtn" aria-label="Previous View">‹</button>
+
+            <div class="slides-viewport">
+              <div class="slides-track" id="slidesTrack">
+                <!-- SLIDE 0: WIDGETS -->
+                <section class="slide-panel is-current" data-panel="0" aria-label="Widgets">
+                  <div class="widgets-grid" id="widgetsGrid"></div>
+                </section>
+
+                <!-- SLIDE 1: MUSIC & SYNCED LYRICS -->
+                <section class="slide-panel" data-panel="1" aria-label="Music">
+                  <div class="music-panel">
+                    <div class="music-top-row">
+                      <div class="cover-cluster">
+                        <button type="button" class="cover-art" id="coverArtBtn" title="Switch Track">
+                          <div class="cover-vinyl" id="coverVinyl"></div>
+                        </button>
+                        <button
+                          type="button"
+                          class="lyrics-chip-btn"
+                          id="lyricsToggleBtn"
+                          aria-pressed="false"
+                          title="Synced Lyrics"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <div class="music-stage-swap">
+                        <div class="track-details" id="trackDetailsView">
+                          <div class="track-title-row">
+                            <span class="track-name" id="trackName">Matcha Lo-Fi</span>
+                            <div class="track-dots" id="trackSelectorDots"></div>
+                          </div>
+                          <div class="track-sub" id="trackSub">Ready · Ambient Synth</div>
+                        </div>
+
+                        <div class="lyrics-stage" id="lyricsStageView">
+                          <div class="lyrics-feed" id="lyricsFeed"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="scrubber-row">
+                      <span class="timecode" id="timeElapsed">00:00</span>
+                      <input type="range" class="nusa-scrubber" id="musicScrubber" min="0" max="48" step="0.1" value="0" aria-label="Playback position" />
+                      <span class="timecode" id="timeRemaining">-00:48</span>
+                    </div>
+
+                    <div class="transport-row">
+                      <div class="transport-side" style="gap:4px">
+                        <button type="button" class="mini-chip-action" id="importAudioBtn" title="Import local audio file">+ Audio</button>
+                        <button type="button" class="mini-chip-action" id="speedCycleBtn" title="Playback Speed">1x</button>
+                        <input type="file" id="audioFilePicker" accept="audio/*" hidden />
+                      </div>
+                      <div class="transport-center">
+                        <button type="button" class="skip-btn" id="prevTrackBtn" aria-label="Previous Track">«</button>
+                        <button type="button" class="play-circle-btn" id="playPauseBtn" aria-label="Play or Pause">
+                          <svg class="svg-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+                          <svg class="svg-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                        </button>
+                        <button type="button" class="skip-btn" id="nextTrackBtn" aria-label="Next Track">»</button>
+                      </div>
+                      <div class="transport-side transport-vol">
+                        <input type="range" class="mini-vol-slider" id="volumeSlider" min="0" max="1" step="0.01" value="0.65" aria-label="Volume" />
+                        <button type="button" class="skip-btn vol-icon-btn" id="muteToggleBtn" aria-label="Mute or Unmute">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- SLIDE 2: TODOLIST -->
+                <section class="slide-panel" data-panel="2" aria-label="TodoList">
+                  <div class="todo-split">
+                    <div class="todo-left-col">
+                      <div class="todo-ratio" id="todoRatio">0/0</div>
+                      <div class="todo-caption">Task Done Today</div>
+                      <div class="todo-filter-row" id="todoFilterRow">
+                        <button type="button" class="mini-chip-action is-active" data-tfilter="all">All</button>
+                        <button type="button" class="mini-chip-action" data-tfilter="active">Active</button>
+                        <button type="button" class="mini-chip-action" data-tfilter="done">Done</button>
+                      </div>
+                      <div class="todo-actions">
+                        <button type="button" class="pill-btn primary-pill" id="addTodoToggleBtn">+ Add</button>
+                        <button type="button" class="pill-btn" id="editTodoToggleBtn">Edit</button>
+                      </div>
+                    </div>
+
+                    <div class="todo-right-card">
+                      <form class="todo-quick-form" id="todoQuickForm">
+                        <input type="text" id="todoNewInput" placeholder="Write a task..." aria-label="New task" />
+                        <button type="submit">Add</button>
+                      </form>
+                      <div class="todo-scroll" id="todoScroll"></div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- SLIDE 3: FILE SHELF -->
+                <section class="slide-panel" data-panel="3" aria-label="File Shelf">
+                  <div class="shelf-layout">
+                    <input type="file" id="shelfFilePicker" multiple hidden />
+                    <div class="shelf-drop-box" id="shelfDropBox" tabindex="0">
+                      <span class="shelf-drop-main">Drop files here or click to browse</span>
+                      <span class="shelf-drop-sub">Instant preview · One-click download or copy</span>
+                    </div>
+                    <div class="shelf-scroll" id="shelfScroll"></div>
+                  </div>
+                </section>
+
+                <!-- SLIDE 4: CLIPBOARD & SNIPPET VAULT -->
+                <section class="slide-panel" data-panel="4" aria-label="Clipboard">
+                  <div class="clip-layout">
+                    <div class="clip-top-bars">
+                      <form class="clip-bar-form" id="clipBarForm" autocomplete="off">
+                        <input type="text" id="clipBarInput" placeholder="Save snippet or paste (Ctrl+V)..." aria-label="Save snippet" />
+                        <button type="submit">Save</button>
+                      </form>
+                      <input type="search" class="clip-search-input" id="clipSearchInput" placeholder="Filter..." aria-label="Filter clipboard" />
+                    </div>
+                    <div class="clip-scroll" id="clipScroll"></div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <button type="button" class="nav-chevron next" id="nextSlideBtn" aria-label="Next View">›</button>
+          </div>
+
+          <!-- Pagination Dots -->
+          <div class="carousel-dots" id="carouselDots" aria-label="Slides">
+            <button type="button" class="c-dot is-active" data-slide="0" aria-label="Widgets"></button>
+            <button type="button" class="c-dot" data-slide="1" aria-label="Music"></button>
+            <button type="button" class="c-dot" data-slide="2" aria-label="TodoList"></button>
+            <button type="button" class="c-dot" data-slide="3" aria-label="Shelf"></button>
+            <button type="button" class="c-dot" data-slide="4" aria-label="Clipboard"></button>
+          </div>
+
+          <!-- Floating Bottom Bubble Dock -->
+          <nav class="bubble-dock" aria-label="MochiBar Dock">
+            <button type="button" class="dock-item is-active" data-slide="0">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span class="dock-text">Widgets</span>
+            </button>
+            <button type="button" class="dock-item" data-slide="1">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span class="dock-text">Music</span>
+            </button>
+            <button type="button" class="dock-item" data-slide="2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg>
+              <span class="dock-text">TodoList</span>
+            </button>
+            <button type="button" class="dock-item" data-slide="3">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span class="dock-text">Shelf</span>
+            </button>
+            <button type="button" class="dock-item" data-slide="4">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+              <span class="dock-text">Clipboard</span>
+            </button>
+            <span class="dock-sep" aria-hidden="true"></span>
+            <button type="button" class="dock-item" id="settingsOpenBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span class="dock-text">Settings</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </aside>
+
+    <!-- macOS-Style Multi-Layer Personalization Modal -->
+    <div class="modal-backdrop-layer" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-scrim" id="settingsScrim"></div>
+      <div class="macos-settings-card">
+        <aside class="settings-rail">
+          <div class="window-dots">
+            <button type="button" class="win-dot dot-red" id="settingsCloseBtn" aria-label="Close Settings"></button>
+            <span class="win-dot dot-amber"></span>
+            <span class="win-dot dot-green"></span>
+          </div>
+          <div class="rail-items" id="settingsNav">
+            <button type="button" class="rail-btn is-active" data-tab="profiles">
+              <span class="rail-badge rb-amber">★</span>
+              <span>Profiles</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="desktop">
+              <span class="rail-badge rb-indigo">🖥</span>
+              <span>Desktop Layer</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="notch">
+              <span class="rail-badge rb-purple">✦</span>
+              <span>Notch &amp; Mochi</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="widgets">
+              <span class="rail-badge rb-blue">⊞</span>
+              <span>Widgets (12)</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="lists">
+              <span class="rail-badge rb-pink">♫</span>
+              <span>Media &amp; Lists</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="shortcuts">
+              <span class="rail-badge rb-green">⌘</span>
+              <span>Shortcuts &amp; Demo</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="settings-main">
+          <h2 class="settings-title" id="settingsTitle">Profiles</h2>
+          <div class="settings-body" id="settingsBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- File Preview Modal -->
+    <div class="modal-backdrop-layer" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewHeading">
+      <div class="modal-scrim" id="previewScrim"></div>
+      <div class="preview-dialog">
+        <div class="preview-bar">
+          <span id="previewHeading">Preview</span>
+          <button type="button" class="skip-btn" id="previewCloseBtn" aria-label="Close Preview">✕</button>
+        </div>
+        <div class="preview-content" id="previewContent"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
