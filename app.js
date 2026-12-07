@@ -1,15 +1,29 @@
 /* ==========================================================================
-   MochiBar — Living Dynamic Island Engine (Multi-Layer Personalization)
+   MochiBar — Living Dynamic Island Engine (12 Modular Widgets + Desktop Bridge)
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "mochibar_state_v6";
+  const STORAGE_KEY = "mochibar_state_v7";
   const IDB_NAME = "mochibar_files_db";
   const IDB_STORE = "blobs";
 
   const SLIDE_NAMES = ["Widgets", "Music", "TodoList", "Shelf", "Clipboard"];
+
+  // Desktop App Bridge Hook (Ready for Tauri / Electron / pywebview packaging)
+  window.MochiDesktopBridge = window.MochiDesktopBridge || {
+    isNative: false,
+    platform: "web-demo",
+    async getSystemStats() {
+      const mem = performance.memory
+        ? Math.min(95, Math.round((performance.memory.usedJSHeapSize / performance.memory.jsHeapSizeLimit) * 100))
+        : 34 + Math.round(Math.sin(Date.now() / 4000) * 6);
+      const cpu = Math.max(8, Math.min(92, 22 + Math.round(Math.cos(Date.now() / 2800) * 11)));
+      const cores = navigator.hardwareConcurrency || 8;
+      return { cpu, mem, cores, online: navigator.onLine };
+    },
+  };
 
   const CITY_PRESETS = [
     { name: "Hualien", tz: "Asia/Taipei", tag: "CST · UTC+8" },
@@ -30,6 +44,15 @@
     { name: "Tokyo", lat: 35.676, lon: 139.65, tz: "Asia/Tokyo" },
     { name: "London", lat: 51.507, lon: -0.127, tz: "Europe/London" },
     { name: "New York", lat: 40.712, lon: -74.006, tz: "America/New_York" },
+  ];
+
+  const ZHUYIN_CARDS = [
+    { hanzi: "加油", zhuyin: "ㄐㄧㄚ ㄧㄡˊ", pinyin: "jiā yóu", meaning: "Keep going! / You got this" },
+    { hanzi: "專注", zhuyin: "ㄓㄨㄢ ㄓㄨˋ", pinyin: "zhuān zhù", meaning: "Focus / Concentrate" },
+    { hanzi: "靈感", zhuyin: "ㄌㄧㄥˊ ㄍㄢˇ", pinyin: "líng gǎn", meaning: "Inspiration" },
+    { hanzi: "微積分", zhuyin: "ㄨㄟˊ ㄐㄧ ㄈㄣ", pinyin: "wéi jī fēn", meaning: "Calculus" },
+    { hanzi: "程式設計", zhuyin: "ㄔㄥˊ ㄕˋ ㄕㄜˋ ㄐㄧˋ", pinyin: "chéng shì shè jì", meaning: "Programming" },
+    { hanzi: "花蓮", zhuyin: "ㄏㄨㄚ ㄌㄧㄢˊ", pinyin: "Huā lián", meaning: "Hualien" },
   ];
 
   const DEFAULT_TRACKS = [
@@ -102,15 +125,20 @@
     { id: "calculator", name: "Mini Calculator", desc: "Tactile & scientific keypad" },
     { id: "note", name: "Quick Sticky Note", desc: "Instant persistent scratchpad" },
     { id: "countdown", name: "Event Countdown", desc: "Live countdown to your target milestone" },
+    { id: "sysmon", name: "System Telemetry", desc: "CPU, RAM & OS bridge live load bars" },
+    { id: "currency", name: "FX Converter", desc: "TWD, USD, IDR, JPY & EUR live rates" },
+    { id: "habit", name: "Daily Habits", desc: "4-pill check-in tracker & streak counter" },
+    { id: "breathe", name: "4-7-8 Breathe", desc: "Guided calm breathing pacer & orb" },
+    { id: "colorpicker", name: "Color & EyeDropper", desc: "Screen color sampler & Hex generator" },
+    { id: "translator", name: "Mandarin & Zhuyin", desc: "Traditional Chinese + ㄅㄆㄇㄈ flash card" },
   ];
 
   const defaultState = {
     activeSlide: 0,
     pinned: false,
-    // Layer 1: Desktop
     desktop: {
       wallpaper: "midnight-aurora",
-      customMode: "none", // "none" | "gradient" | "image"
+      customMode: "none",
       gradStart: "#0f172a",
       gradEnd: "#311042",
       gradAngle: 135,
@@ -121,8 +149,7 @@
       showStageBadge: true,
       stageTitle: "MochiBar Workspace",
     },
-    // Layer 2: Notch & Living Mochi
-    shellMode: "notch", // "notch" | "floating"
+    shellMode: "notch",
     skin: "black-sesame",
     glassOpacity: 1,
     accentColor: "#30d158",
@@ -133,14 +160,13 @@
     mochi: {
       enabled: true,
       name: "Mochi",
-      eyeStyle: "classic", // "classic" | "sleepy" | "sparkle" | "cat" | "dots"
+      eyeStyle: "classic",
       eyeColor: "#ffffff",
       cheekColor: "#ff8aa8",
-      accessory: "auto", // "auto" | "none" | "sprout" | "headband" | "headphones" | "crown"
+      accessory: "auto",
       eyeTracking: true,
     },
-    // Layer 3: Widgets
-    widgetLayout: 2, // 1 | 2 | 3
+    widgetLayout: 2,
     activeWidgets: ["clock", "pomodoro", "weather"],
     widgetConfig: {
       clock: {
@@ -156,13 +182,13 @@
         lat: 23.869,
         lon: 121.503,
         tz: "Asia/Taipei",
-        unit: "C", // "C" | "F"
-        metric: "humidity", // "humidity" | "wind" | "feels"
+        unit: "C",
+        metric: "humidity",
       },
       pomodoro: {
         focusMins: 25,
         waterGoal: 8,
-        waterUnit: "cups", // "cups" | "ml"
+        waterUnit: "cups",
         chime: true,
       },
       calculator: {
@@ -176,12 +202,32 @@
         title: "AI Course Live Demo",
         target: "2026-12-14T14:00",
       },
+      currency: {
+        amount: 100,
+        from: "USD",
+        to: "TWD",
+      },
+      habit: {
+        streak: 5,
+        items: [
+          { label: "💻 Code", done: true },
+          { label: "🈳 Zhuyin", done: false },
+          { label: "💧 Hydrate", done: true },
+          { label: "📐 Calculus", done: false },
+        ],
+      },
+      colorpicker: {
+        hex: "#30D158",
+      },
+      translator: {
+        index: 0,
+      },
     },
     waterCups: 4,
-    // Layer 4: Media, Todos, Shelf, Clipboard
     media: {
-      synthMood: "rhodes", // "rhodes" | "musicbox" | "pad"
+      synthMood: "rhodes",
       autoAdvance: true,
+      playbackSpeed: 1,
     },
     clipboardConfig: {
       captureOnlyExpanded: true,
@@ -218,6 +264,7 @@
     isDay: true,
     loaded: false,
   };
+  let fxRates = { USD: 1, TWD: 32.45, IDR: 15850, JPY: 153.2, EUR: 0.92 };
 
   let isHoveringNotch = false;
   let hoverTimer = null;
@@ -225,8 +272,16 @@
   let toastTimer = null;
   let wheelLock = false;
   let editTodoMode = false;
+  let todoFilter = "all";
+  let clipFilter = "";
   let calcExpr = "0";
   let lyricsOpen = false;
+
+  // Breathing widget runtime
+  let breatheRunning = false;
+  let breatheTimer = null;
+  let breathePhase = "Ready";
+  let breatheCount = "4·7·8";
 
   // Pomodoro runtime
   let pomoSeconds = state.widgetConfig.pomodoro.focusMins * 60;
@@ -244,7 +299,6 @@
   let audioTick = null;
   let chordStep = 0;
 
-  // DOM Cache
   const $ = (id) => document.getElementById(id);
   const mochibar = $("mochibar");
   const slidesTrack = $("slidesTrack");
@@ -353,7 +407,7 @@
   }
 
   /* ========================================================================
-     1. Living Mochi Animations, Clocks, Live Weather & Battery
+     1. Living Mochi Animations, Clocks, Live Weather, FX & Battery
      ======================================================================== */
 
   function startMochiLife() {
@@ -442,19 +496,13 @@
     const headerTime = formatClockForTz(now, primaryTz, h12, secs);
     $("headerDateTime").textContent = `${dateStr} · ${headerTime}`;
 
-    // Update World Clock rows
     state.widgetConfig.clock.cities.forEach((city, idx) => {
       const el = document.getElementById(`wcCityTime_${idx}`);
-      if (el) {
-        el.textContent = formatClockForTz(now, city.tz, h12, secs);
-      }
+      if (el) el.textContent = formatClockForTz(now, city.tz, h12, secs);
     });
 
-    // Update Event Countdown widget if visible
     const cdEl = document.getElementById("cdBigDisplay");
-    if (cdEl) {
-      cdEl.textContent = computeCountdownText(state.widgetConfig.countdown.target);
-    }
+    if (cdEl) cdEl.textContent = computeCountdownText(state.widgetConfig.countdown.target);
   }
 
   function computeCountdownText(targetIso) {
@@ -487,12 +535,47 @@
           isDay: Boolean(data.current.is_day),
           loaded: true,
         };
-        if (state.activeWidgets.slice(0, state.widgetLayout).includes("weather")) {
-          renderWidgets();
-        }
+        if (state.activeWidgets.slice(0, state.widgetLayout).includes("weather")) renderWidgets();
       }
     } catch {
       liveWeather.isDay = isDayInTz(new Date(), w.tz || "Asia/Taipei");
+    }
+  }
+
+  async function fetchLiveFxRates() {
+    try {
+      const res = await fetch("https://open.er-api.com/v6/latest/USD");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.rates) {
+        fxRates = {
+          USD: 1,
+          TWD: data.rates.TWD || fxRates.TWD,
+          IDR: data.rates.IDR || fxRates.IDR,
+          JPY: data.rates.JPY || fxRates.JPY,
+          EUR: data.rates.EUR || fxRates.EUR,
+        };
+        if (state.activeWidgets.slice(0, state.widgetLayout).includes("currency")) renderWidgets();
+      }
+    } catch {
+      // Keep cached fallback rates
+    }
+  }
+
+  async function refreshSysMonTelemetry() {
+    if (!state.activeWidgets.slice(0, state.widgetLayout).includes("sysmon")) return;
+    const stats = await window.MochiDesktopBridge.getSystemStats();
+    const cpuVal = $("sysCpuVal");
+    const cpuBar = $("sysCpuBar");
+    const memVal = $("sysMemVal");
+    const memBar = $("sysMemBar");
+    if (cpuVal && cpuBar) {
+      cpuVal.textContent = `${stats.cpu}%`;
+      cpuBar.style.width = `${stats.cpu}%`;
+    }
+    if (memVal && memBar) {
+      memVal.textContent = `${stats.mem}%`;
+      memBar.style.width = `${stats.mem}%`;
     }
   }
 
@@ -533,7 +616,7 @@
   }
 
   /* ========================================================================
-     2. Notch Expansion, Hover-Intent, Wheel Gestures & Spotlight
+     2. Notch Expansion, Isolated Carousel & Spotlight
      ======================================================================== */
 
   function setExpanded(expanded) {
@@ -568,6 +651,9 @@
     slidesTrack.style.transform = `translateX(-${state.activeSlide * 100}%)`;
     viewTitle.textContent = SLIDE_NAMES[state.activeSlide];
 
+    document.querySelectorAll(".slide-panel").forEach((panel, i) => {
+      panel.classList.toggle("is-current", i === state.activeSlide);
+    });
     document.querySelectorAll(".c-dot").forEach((dot, i) => {
       dot.classList.toggle("is-active", i === state.activeSlide);
     });
@@ -593,7 +679,6 @@
     const text = raw.trim();
     if (!text) return;
 
-    // 1. Math expression check (supports ^ exponents, %, decimals, parentheses)
     if (/^[0-9+\-*/().%\s^]+$/.test(text) && /[+\-*/%^]/.test(text)) {
       const result = evaluateMath(text);
       if (result !== null) {
@@ -612,7 +697,6 @@
       }
     }
 
-    // 2. Music command check
     if (/^(play|music|lofi|song|pause|stop)\b/i.test(text)) {
       if (/lofi|matcha/i.test(text)) selectTrack(0);
       else if (/midnight|campus/i.test(text)) selectTrack(1);
@@ -624,7 +708,6 @@
       return;
     }
 
-    // 3. URL -> File Shelf
     if (/^https?:\/\/\S+/i.test(text)) {
       const cleanName = text.split("/").filter(Boolean).pop() || "Saved Link";
       state.shelf.unshift({
@@ -642,7 +725,6 @@
       return;
     }
 
-    // 4. Code / command snippet -> Clipboard
     if (/[;{}()=>]|^(git|uv|npm|python|ssh|cd|mkdir)\b/i.test(text)) {
       addClipItem(text);
       goToSlide(4);
@@ -651,7 +733,6 @@
       return;
     }
 
-    // 5. Default -> TodoList
     state.todos.unshift({ id: `t_${Date.now()}`, text, done: false });
     saveState();
     renderTodos();
@@ -661,7 +742,7 @@
   }
 
   /* ========================================================================
-     3. Safe Arithmetic & Scientific Math Evaluator (Supports ^ Exponents)
+     3. Safe Arithmetic & Scientific Math Evaluator
      ======================================================================== */
 
   function evaluateMath(expr) {
@@ -698,13 +779,11 @@
         return val;
       };
 
-      // Right-associative exponentiation (e.g., 2^3 = 8, 2^3^2 = 512)
       const parsePower = () => {
         const base = parseUnary();
         if (tokens[pos] === "^") {
           pos++;
-          const exp = parsePower();
-          return Math.pow(base, exp);
+          return Math.pow(base, parsePower());
         }
         return base;
       };
@@ -735,7 +814,7 @@
   }
 
   /* ========================================================================
-     4. Modular Widgets (1/2/3 Slots + 6 Customizable Widget Types)
+     4. Modular Widgets (12 Customizable Widgets)
      ======================================================================== */
 
   function renderWidgets() {
@@ -858,12 +937,114 @@
           <span class="cd-big" id="cdBigDisplay">${computeCountdownText(cd.target)}</span>
           <span class="cd-sub">${escapeHtml(targetLabel)}</span>
         `;
+      } else if (wId === "sysmon") {
+        tile.classList.add("sysmon-tile");
+        const modeLabel = window.MochiDesktopBridge.isNative ? "Native OS" : "Bridge Ready";
+        tile.innerHTML = `
+          <div class="sys-header">
+            <span>System Load</span>
+            <span class="sys-badge">${modeLabel}</span>
+          </div>
+          <div class="sys-bars">
+            <div class="sys-row">
+              <div class="sys-row-top"><span>CPU (${navigator.hardwareConcurrency || 8}T)</span><span id="sysCpuVal">24%</span></div>
+              <div class="sys-track"><div class="sys-fill" id="sysCpuBar" style="width:24%"></div></div>
+            </div>
+            <div class="sys-row">
+              <div class="sys-row-top"><span>Memory</span><span id="sysMemVal">38%</span></div>
+              <div class="sys-track"><div class="sys-fill" id="sysMemBar" style="width:38%;background:#38bdf8"></div></div>
+            </div>
+          </div>
+        `;
+      } else if (wId === "currency") {
+        tile.classList.add("fx-tile");
+        const fx = state.widgetConfig.currency;
+        const currencies = ["USD", "TWD", "IDR", "JPY", "EUR"];
+        const converted = ((fx.amount || 0) / (fxRates[fx.from] || 1)) * (fxRates[fx.to] || 1);
+        const formattedOut = converted >= 1000 ? converted.toLocaleString("en-US", { maximumFractionDigits: 0 }) : converted.toFixed(2);
+        tile.innerHTML = `
+          <div class="fx-row">
+            <input type="number" class="fx-input" id="fxAmountInput" value="${fx.amount}" min="0" step="any" />
+            <select class="fx-select" id="fxFromSelect">
+              ${currencies.map((c) => `<option value="${c}" ${fx.from === c ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+          <div class="fx-mid">
+            <span>1 ${fx.from} ≈ ${((fxRates[fx.to] || 1) / (fxRates[fx.from] || 1)).toFixed(2)} ${fx.to}</span>
+            <button type="button" class="mini-chip-action" id="fxSwapBtn" title="Swap currencies">⇅</button>
+          </div>
+          <div class="fx-row">
+            <span class="fx-input" style="user-select:text">${formattedOut}</span>
+            <select class="fx-select" id="fxToSelect">
+              ${currencies.map((c) => `<option value="${c}" ${fx.to === c ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+        `;
+      } else if (wId === "habit") {
+        tile.classList.add("habit-tile");
+        const hCfg = state.widgetConfig.habit;
+        const doneAll = hCfg.items.every((x) => x.done);
+        tile.innerHTML = `
+          <div class="habit-head">
+            <span>Daily Habits</span>
+            <span class="habit-streak">🔥 ${hCfg.streak + (doneAll ? 1 : 0)}d</span>
+          </div>
+          <div class="habit-grid">
+            ${hCfg.items
+              .map(
+                (item, idx) => `<button type="button" class="habit-btn ${item.done ? "is-done" : ""}" data-hidx="${idx}">${item.done ? "✓ " : ""}${escapeHtml(item.label)}</button>`
+              )
+              .join("")}
+          </div>
+        `;
+      } else if (wId === "breathe") {
+        tile.classList.add("breathe-tile");
+        const orbCls = breathePhase === "Inhale" ? "is-inhale" : breathePhase === "Exhale" ? "is-exhale" : "";
+        tile.innerHTML = `
+          <span class="breathe-phase" id="breathePhaseText">${breathePhase}</span>
+          <div class="breathe-orb ${orbCls}" id="breatheOrb">${breatheCount}</div>
+          <button type="button" class="mini-chip-action" id="breatheToggleBtn">${breatheRunning ? "Stop" : "Start 4-7-8"}</button>
+        `;
+      } else if (wId === "colorpicker") {
+        tile.classList.add("color-tile");
+        const hex = state.widgetConfig.colorpicker.hex || "#30D158";
+        const swatches = ["#30D158", "#38BDF8", "#8B5CF6", "#F472B6", "#F59E0B"];
+        tile.innerHTML = `
+          <div class="color-preview-bar" style="background:${escapeHtml(hex)}">
+            <span>${escapeHtml(hex.toUpperCase())}</span>
+            <button type="button" class="mini-chip-action" style="background:rgba(0,0,0,0.35);color:#fff" id="copyHexBtn">Copy</button>
+          </div>
+          <div class="color-actions">
+            <div class="swatch-dots">
+              ${swatches.map((s) => `<button type="button" class="swatch-dot" data-swatch="${s}" style="background:${s}" title="${s}"></button>`).join("")}
+            </div>
+            <button type="button" class="mini-chip-action" id="eyeDropperBtn" title="Sample screen color">Pick</button>
+          </div>
+        `;
+      } else if (wId === "translator") {
+        tile.classList.add("zh-tile");
+        const card = ZHUYIN_CARDS[state.widgetConfig.translator.index % ZHUYIN_CARDS.length];
+        tile.innerHTML = `
+          <div class="zh-top">
+            <span class="zh-hanzi">${escapeHtml(card.hanzi)}</span>
+            <span class="zh-zhuyin">${escapeHtml(card.zhuyin)}</span>
+          </div>
+          <div class="zh-pinyin">${escapeHtml(card.pinyin)}</div>
+          <div class="zh-bottom">
+            <span class="zh-meaning">${escapeHtml(card.meaning)}</span>
+            <div style="display:flex;gap:3px">
+              <button type="button" class="mini-chip-action" id="zhSpeakBtn" title="Pronounce">🔊</button>
+              <button type="button" class="mini-chip-action" id="zhNextBtn" title="Next Card">→</button>
+            </div>
+          </div>
+        `;
       }
 
       grid.appendChild(tile);
     });
 
     updateClocks();
+    refreshSysMonTelemetry();
     bindWidgetEvents();
   }
 
@@ -928,6 +1109,143 @@
       });
     }
 
+    // FX Currency events
+    const fxAmt = $("fxAmountInput");
+    if (fxAmt) {
+      fxAmt.addEventListener("change", (e) => {
+        state.widgetConfig.currency.amount = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        renderWidgets();
+      });
+      $("fxFromSelect").addEventListener("change", (e) => {
+        state.widgetConfig.currency.from = e.target.value;
+        saveState();
+        renderWidgets();
+      });
+      $("fxToSelect").addEventListener("change", (e) => {
+        state.widgetConfig.currency.to = e.target.value;
+        saveState();
+        renderWidgets();
+      });
+      $("fxSwapBtn").addEventListener("click", () => {
+        const tmp = state.widgetConfig.currency.from;
+        state.widgetConfig.currency.from = state.widgetConfig.currency.to;
+        state.widgetConfig.currency.to = tmp;
+        saveState();
+        renderWidgets();
+      });
+    }
+
+    // Habit events
+    document.querySelectorAll("[data-hidx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = state.widgetConfig.habit.items[Number(btn.dataset.hidx)];
+        if (item) {
+          item.done = !item.done;
+          saveState();
+          renderWidgets();
+        }
+      });
+    });
+
+    // Breathing widget events
+    const breatheBtn = $("breatheToggleBtn");
+    if (breatheBtn) {
+      breatheBtn.addEventListener("click", () => {
+        if (breatheRunning) {
+          clearInterval(breatheTimer);
+          breatheRunning = false;
+          breathePhase = "Ready";
+          breatheCount = "4·7·8";
+          renderWidgets();
+          return;
+        }
+        breatheRunning = true;
+        let step = 0;
+        const phases = [
+          { name: "Inhale", secs: 4 },
+          { name: "Hold", secs: 7 },
+          { name: "Exhale", secs: 8 },
+        ];
+        let rem = phases[0].secs;
+        breathePhase = phases[0].name;
+        breatheCount = `${rem}s`;
+        renderWidgets();
+
+        breatheTimer = setInterval(() => {
+          rem -= 1;
+          if (rem <= 0) {
+            step = (step + 1) % phases.length;
+            rem = phases[step].secs;
+            breathePhase = phases[step].name;
+          }
+          breatheCount = `${rem}s`;
+          const pText = $("breathePhaseText");
+          const orb = $("breatheOrb");
+          if (pText && orb) {
+            pText.textContent = breathePhase;
+            orb.textContent = breatheCount;
+            orb.classList.toggle("is-inhale", breathePhase === "Inhale");
+            orb.classList.toggle("is-exhale", breathePhase === "Exhale");
+          }
+        }, 1000);
+      });
+    }
+
+    // Color Picker & EyeDropper events
+    const copyHexBtn = $("copyHexBtn");
+    if (copyHexBtn) {
+      copyHexBtn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(state.widgetConfig.colorpicker.hex).catch(() => {});
+        showToast(`Copied ${state.widgetConfig.colorpicker.hex}`);
+      });
+      document.querySelectorAll("[data-swatch]").forEach((dot) => {
+        dot.addEventListener("click", () => {
+          state.widgetConfig.colorpicker.hex = dot.dataset.swatch;
+          saveState();
+          renderWidgets();
+        });
+      });
+      $("eyeDropperBtn").addEventListener("click", async () => {
+        if ("EyeDropper" in window) {
+          try {
+            const dropper = new window.EyeDropper();
+            const res = await dropper.open();
+            state.widgetConfig.colorpicker.hex = res.sRGBHex.toUpperCase();
+            saveState();
+            renderWidgets();
+            showToast(`Picked ${res.sRGBHex}`);
+          } catch {
+            // Cancelled
+          }
+        } else {
+          const rand = `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0").toUpperCase()}`;
+          state.widgetConfig.colorpicker.hex = rand;
+          saveState();
+          renderWidgets();
+        }
+      });
+    }
+
+    // Mandarin & Zhuyin events
+    const zhNextBtn = $("zhNextBtn");
+    if (zhNextBtn) {
+      zhNextBtn.addEventListener("click", () => {
+        state.widgetConfig.translator.index = (state.widgetConfig.translator.index + 1) % ZHUYIN_CARDS.length;
+        saveState();
+        renderWidgets();
+      });
+      $("zhSpeakBtn").addEventListener("click", () => {
+        const card = ZHUYIN_CARDS[state.widgetConfig.translator.index % ZHUYIN_CARDS.length];
+        if ("speechSynthesis" in window) {
+          const utter = new SpeechSynthesisUtterance(card.hanzi);
+          utter.lang = "zh-TW";
+          utter.rate = 0.9;
+          window.speechSynthesis.speak(utter);
+        }
+      });
+    }
+
     document.querySelectorAll(".calc-key").forEach((btn) => {
       btn.addEventListener("click", () => {
         const k = btn.dataset.key;
@@ -966,9 +1284,7 @@
       masterGain.gain.value = Number($("volumeSlider").value) * 0.22;
       masterGain.connect(audioCtx.destination);
     }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
   }
 
   function playChime() {
@@ -1032,6 +1348,7 @@
     $("trackSub").textContent = isPlaying ? `Now Playing · ${track.artist}` : `Paused · ${track.artist}`;
     $("coverArtBtn").style.background = track.cover;
     $("notchAmbientGlow").style.setProperty("--ambient-glow", track.accent);
+    $("speedCycleBtn").textContent = `${state.media.playbackSpeed || 1}x`;
 
     const playBtn = $("playPauseBtn");
     playBtn.classList.toggle("is-playing", isPlaying);
@@ -1043,7 +1360,6 @@
     $("timeElapsed").textContent = formatTime(trackElapsed);
     $("timeRemaining").textContent = `-${formatTime(Math.max(0, (dur || 48) - trackElapsed))}`;
 
-    // Track indicator dots
     const dotsWrap = $("trackSelectorDots");
     dotsWrap.innerHTML = tracks
       .map((_, i) => `<button type="button" class="track-dot-btn ${i === trackIndex ? "is-active" : ""}" data-tidx="${i}" aria-label="Track ${i + 1}"></button>`)
@@ -1052,7 +1368,6 @@
       b.addEventListener("click", () => selectTrack(Number(b.dataset.tidx)));
     });
 
-    // Synced lyrics highlight (isolated vertical scroll — never shifts horizontal carousel)
     const feed = $("lyricsFeed");
     let activeIdx = 0;
     track.lyrics.forEach((line, idx) => {
@@ -1077,13 +1392,13 @@
     htmlAudio.pause();
 
     const track = tracks[trackIndex];
+    const speed = state.media.playbackSpeed || 1;
 
     if (isPlaying) {
       if (track.audioUrl) {
-        if (htmlAudio.src !== track.audioUrl) {
-          htmlAudio.src = track.audioUrl;
-        }
+        if (htmlAudio.src !== track.audioUrl) htmlAudio.src = track.audioUrl;
         htmlAudio.currentTime = trackElapsed;
+        htmlAudio.playbackRate = speed;
         htmlAudio.volume = Number($("volumeSlider").value);
         htmlAudio.play().catch(() => {});
         audioTick = setInterval(() => {
@@ -1107,7 +1422,7 @@
         triggerChord();
         let subTick = 0;
         audioTick = setInterval(() => {
-          trackElapsed += 0.5;
+          trackElapsed += 0.5 * speed;
           subTick += 1;
           if (trackElapsed >= tracks[trackIndex].duration) {
             trackElapsed = 0;
@@ -1129,15 +1444,12 @@
     trackIndex = ((idx % tracks.length) + tracks.length) % tracks.length;
     trackElapsed = 0;
     chordStep = 0;
-    if (isPlaying) {
-      togglePlayback(true);
-    } else {
-      syncMusicUI();
-    }
+    if (isPlaying) togglePlayback(true);
+    else syncMusicUI();
   }
 
   /* ========================================================================
-     6. TodoList, File Shelf (IndexedDB + Download/Copy) & Clipboard
+     6. TodoList, File Shelf & Clipboard
      ======================================================================== */
 
   function renderTodos() {
@@ -1145,12 +1457,18 @@
     $("todoRatio").textContent = `${doneCount}/${state.todos.length}`;
     const scroll = $("todoScroll");
 
-    if (!state.todos.length) {
-      scroll.innerHTML = `<div class="empty-state-box"><span>No tasks yet</span></div>`;
+    const filtered = state.todos.filter((t) => {
+      if (todoFilter === "active") return !t.done;
+      if (todoFilter === "done") return t.done;
+      return true;
+    });
+
+    if (!filtered.length) {
+      scroll.innerHTML = `<div class="empty-state-box"><span>No ${todoFilter === "all" ? "" : todoFilter + " "}tasks</span></div>`;
       return;
     }
 
-    scroll.innerHTML = state.todos
+    scroll.innerHTML = filtered
       .map(
         (t) => `
         <div class="todo-row ${t.done ? "is-done" : ""}" data-tid="${t.id}">
@@ -1305,7 +1623,6 @@
   function addClipItem(text) {
     const max = state.clipboardConfig.maxItems || 25;
     state.clips.unshift({ id: `c_${Date.now()}`, text, pinned: false });
-    // Keep pinned items + trim unpinned beyond max
     const pinned = state.clips.filter((c) => c.pinned);
     const unpinned = state.clips.filter((c) => !c.pinned).slice(0, Math.max(1, max - pinned.length));
     state.clips = [...pinned, ...unpinned];
@@ -1315,14 +1632,17 @@
 
   function renderClipboard() {
     const scroll = $("clipScroll");
-    if (!state.clips.length) {
-      scroll.innerHTML = `<div class="empty-state-box"><span>No saved snippets</span></div>`;
+    const q = clipFilter.toLowerCase();
+    const matching = state.clips.filter((c) => !q || c.text.toLowerCase().includes(q));
+
+    if (!matching.length) {
+      scroll.innerHTML = `<div class="empty-state-box"><span>No matching snippets</span></div>`;
       return;
     }
 
     const sorted = [
-      ...state.clips.filter((c) => c.pinned),
-      ...state.clips.filter((c) => !c.pinned),
+      ...matching.filter((c) => c.pinned),
+      ...matching.filter((c) => !c.pinned),
     ];
 
     scroll.innerHTML = sorted
@@ -1381,7 +1701,6 @@
     root.style.setProperty("--mochi-eye", state.mochi.eyeColor);
     root.style.setProperty("--mochi-cheek", hexToRgba(state.mochi.cheekColor, 0.58));
 
-    // Notch background opacity handling (eliminates translucent ear seam)
     const skinBaseRgb = {
       "black-sesame": [5, 5, 7],
       "frosted-obsidian": [16, 17, 22],
@@ -1404,7 +1723,6 @@
     mochibar.classList.toggle("no-ambient-glow", !state.ambientGlow);
     mochibar.setAttribute("data-eye-style", state.mochi.eyeStyle || "classic");
 
-    // Accessory classes
     ["prop-sprout", "prop-headband", "prop-headphones", "prop-crown"].forEach((c) =>
       mochibar.classList.remove(c)
     );
@@ -1413,7 +1731,6 @@
     }
     mochiFace.title = state.mochi.name || "Mochi";
 
-    // Layer 1: Desktop Wallpaper & Stage
     const stage = $("desktopStage");
     stage.setAttribute("data-wallpaper", state.desktop.wallpaper);
     root.style.setProperty("--orb-opacity", String(state.desktop.orbOpacity));
@@ -1454,7 +1771,7 @@
   }
 
   /* ========================================================================
-     8. macOS Settings Modal (All Layers)
+     8. macOS Settings Modal (All Layers + 12 Widgets)
      ======================================================================== */
 
   function renderSettingsTab(tab) {
@@ -1465,7 +1782,7 @@
       profiles: "Workspace Profiles & Backup",
       desktop: "Desktop Backdrop Layer",
       notch: "Notch Shell & Living Mochi",
-      widgets: "Modular Widgets Layer",
+      widgets: "Modular Widgets (12 Available)",
       lists: "Media, Todo & Clipboard Layer",
       shortcuts: "Shortcuts & Quick Demo",
     };
@@ -1477,21 +1794,21 @@
         {
           id: "study",
           name: "Study Focus",
-          sub: "Black Sesame · Sprout Mochi · World Clock & 25m Pomodoro",
+          sub: "Black Sesame · Sprout Mochi · World Clock, Pomodoro & Zhuyin Card",
           apply: () => {
             state.skin = "black-sesame";
             state.shellMode = "notch";
             state.accentColor = "#30d158";
             state.mochi.eyeStyle = "classic";
             state.mochi.accessory = "sprout";
-            state.widgetLayout = 2;
-            state.activeWidgets = ["clock", "pomodoro", "weather"];
+            state.widgetLayout = 3;
+            state.activeWidgets = ["clock", "pomodoro", "translator"];
           },
         },
         {
           id: "demo",
           name: "Live Demo Showcase",
-          sub: "Frosted Obsidian · Crown Mochi · 3-Slot Clock, Weather & Countdown",
+          sub: "Frosted Obsidian · Crown Mochi · 3-Slot System Telemetry, Weather & Countdown",
           apply: () => {
             state.skin = "frosted-obsidian";
             state.shellMode = "notch";
@@ -1499,13 +1816,13 @@
             state.mochi.eyeStyle = "sparkle";
             state.mochi.accessory = "crown";
             state.widgetLayout = 3;
-            state.activeWidgets = ["clock", "weather", "countdown"];
+            state.activeWidgets = ["sysmon", "weather", "countdown"];
           },
         },
         {
           id: "chill",
           name: "Late Night Chill",
-          sub: "Floating Island · Matcha Mist · Sleepy Mochi + Headphones · Sticky Note",
+          sub: "Floating Island · Matcha Mist · Sleepy Mochi + Headphones · 4-7-8 Breathe",
           apply: () => {
             state.skin = "matcha-mist";
             state.shellMode = "floating";
@@ -1513,7 +1830,7 @@
             state.mochi.eyeStyle = "sleepy";
             state.mochi.accessory = "headphones";
             state.widgetLayout = 2;
-            state.activeWidgets = ["clock", "note", "weather"];
+            state.activeWidgets = ["breathe", "note", "weather"];
           },
         },
       ];
@@ -1949,7 +2266,7 @@
           </div>
         </div>
 
-        <div class="setting-group-label">Select Widgets</div>
+        <div class="setting-group-label">Select Widgets (12 Available)</div>
         <div class="widget-pick-grid">
           ${WIDGET_CATALOG.map((w) => {
             const active = visible.includes(w.id);
@@ -2244,7 +2561,6 @@
      ======================================================================== */
 
   function initEvents() {
-    // Hover-intent expansion (110ms)
     mochibar.addEventListener("mouseenter", () => {
       isHoveringNotch = true;
       clearTimeout(collapseTimer);
@@ -2259,10 +2575,8 @@
       }
     });
 
-    // Click resting pill to expand immediately
     $("notchResting").addEventListener("click", () => setExpanded(true));
 
-    // Pin button
     $("pinNotchBtn").addEventListener("click", () => {
       state.pinned = !state.pinned;
       saveState();
@@ -2270,7 +2584,6 @@
       showToast(state.pinned ? "Pinned" : "Unpinned");
     });
 
-    // Spotlight toggle & submit
     $("spotlightToggleBtn").addEventListener("click", () => toggleSpotlight());
     $("spotlightForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -2280,7 +2593,6 @@
       toggleSpotlight(false);
     });
 
-    // Carousel navigation
     $("prevSlideBtn").addEventListener("click", () => goToSlide(state.activeSlide - 1));
     $("nextSlideBtn").addEventListener("click", () => goToSlide(state.activeSlide + 1));
 
@@ -2288,7 +2600,6 @@
       el.addEventListener("click", () => goToSlide(Number(el.dataset.slide)));
     });
 
-    // Mouse-wheel horizontal carousel slide
     $("carouselStage").addEventListener("wheel", (e) => {
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (Math.abs(delta) < 18 || wheelLock) return;
@@ -2298,11 +2609,19 @@
       setTimeout(() => (wheelLock = false), 260);
     }, { passive: false });
 
-    // Music controls + local audio file import
     $("playPauseBtn").addEventListener("click", () => togglePlayback());
     $("prevTrackBtn").addEventListener("click", () => selectTrack(trackIndex - 1));
     $("nextTrackBtn").addEventListener("click", () => selectTrack(trackIndex + 1));
     $("coverArtBtn").addEventListener("click", () => selectTrack(trackIndex + 1));
+
+    $("speedCycleBtn").addEventListener("click", () => {
+      const speeds = [1, 1.25, 0.85];
+      const next = speeds[(speeds.indexOf(state.media.playbackSpeed || 1) + 1) % speeds.length];
+      state.media.playbackSpeed = next;
+      if (tracks[trackIndex].audioUrl) htmlAudio.playbackRate = next;
+      saveState();
+      syncMusicUI();
+    });
 
     $("importAudioBtn").addEventListener("click", () => $("audioFilePicker").click());
     $("audioFilePicker").addEventListener("change", (e) => {
@@ -2328,9 +2647,7 @@
 
     $("musicScrubber").addEventListener("input", (e) => {
       trackElapsed = Number(e.target.value);
-      if (tracks[trackIndex].audioUrl) {
-        htmlAudio.currentTime = trackElapsed;
-      }
+      if (tracks[trackIndex].audioUrl) htmlAudio.currentTime = trackElapsed;
       syncMusicUI();
     });
 
@@ -2355,7 +2672,16 @@
       syncMusicUI();
     });
 
-    // TodoList controls
+    document.querySelectorAll("[data-tfilter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        todoFilter = btn.dataset.tfilter;
+        document.querySelectorAll("[data-tfilter]").forEach((b) =>
+          b.classList.toggle("is-active", b.dataset.tfilter === todoFilter)
+        );
+        renderTodos();
+      });
+    });
+
     $("addTodoToggleBtn").addEventListener("click", () => {
       const form = $("todoQuickForm");
       form.classList.toggle("is-open");
@@ -2379,7 +2705,6 @@
       renderTodos();
     });
 
-    // File Shelf drag-and-drop
     const shelfBox = $("shelfDropBox");
     const filePicker = $("shelfFilePicker");
     shelfBox.addEventListener("click", () => filePicker.click());
@@ -2407,12 +2732,9 @@
       e.preventDefault();
       dragCounter = 0;
       mochibar.classList.remove("is-dragover");
-      if (e.dataTransfer?.files?.length) {
-        handleFilesAdded(e.dataTransfer.files);
-      }
+      if (e.dataTransfer?.files?.length) handleFilesAdded(e.dataTransfer.files);
     });
 
-    // Clipboard form + scoped Ctrl+V interception
     $("clipBarForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const input = $("clipBarInput");
@@ -2420,6 +2742,11 @@
       if (!val) return;
       addClipItem(val);
       input.value = "";
+    });
+
+    $("clipSearchInput").addEventListener("input", (e) => {
+      clipFilter = e.target.value;
+      renderClipboard();
     });
 
     document.addEventListener("paste", (e) => {
@@ -2430,7 +2757,6 @@
       if (pasted) routeSmartInput(pasted);
     });
 
-    // Settings & Preview Modals
     $("settingsOpenBtn").addEventListener("click", () => {
       renderSettingsTab("profiles");
       $("settingsModal").classList.add("is-open");
@@ -2449,16 +2775,12 @@
     $("previewCloseBtn").addEventListener("click", () => $("previewModal").classList.remove("is-open"));
     $("previewScrim").addEventListener("click", () => $("previewModal").classList.remove("is-open"));
 
-    // Global Keyboard Shortcuts
     document.addEventListener("keydown", (e) => {
       if (e.ctrlKey && e.code === "Space") {
         e.preventDefault();
         state.pinned = !state.pinned;
-        if (state.pinned) {
-          setExpanded(true);
-        } else if (!isHoveringNotch) {
-          setExpanded(false);
-        }
+        if (state.pinned) setExpanded(true);
+        else if (!isHoveringNotch) setExpanded(false);
         saveState();
         applyPreferences();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -2488,8 +2810,10 @@
   goToSlide(state.activeSlide);
   updateClocks();
   setInterval(updateClocks, 1000);
+  setInterval(refreshSysMonTelemetry, 2500);
   fetchLiveWeather();
   setInterval(fetchLiveWeather, 15 * 60 * 1000);
+  fetchLiveFxRates();
   initBattery();
   startMochiLife();
   initEvents();

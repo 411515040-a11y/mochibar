@@ -239,7 +239,6 @@ body {
   transition: top 0.35s var(--spring-fluid);
 }
 
-/* Floating Dynamic Island Mode */
 .mochibar.is-floating {
   top: 12px;
 }
@@ -249,7 +248,6 @@ body {
   display: none;
 }
 
-/* Outward Concave Ear Curves (Melts into Laptop Top Border) */
 .notch-ear {
   position: absolute;
   top: 0;
@@ -311,7 +309,6 @@ body {
     inset 0 0 0 1px var(--notch-rim);
 }
 
-/* Minimal Resting Pill Option */
 .mochibar.is-minimal:not(.is-expanded) .notch-shell {
   width: 148px;
 }
@@ -321,7 +318,6 @@ body {
   display: none;
 }
 
-/* Mochi Mascot Hidden Option */
 .mochibar.no-mochi .mochi-face,
 .mochibar.no-mochi .music-ear-arc,
 .mochibar.no-mochi .focus-headband {
@@ -332,7 +328,6 @@ body {
   width: 154px;
 }
 
-/* Expanded State Morph */
 .mochibar.is-expanded .notch-shell {
   width: 456px;
   height: 232px;
@@ -343,7 +338,6 @@ body {
   border-radius: 30px;
 }
 
-/* Wider Shell when 3-Slot Widget Layout is Active */
 .mochibar.is-expanded.has-3-widgets .notch-shell {
   width: 564px;
 }
@@ -352,7 +346,6 @@ body {
   height: 274px;
 }
 
-/* Drag-Over Curtain */
 .drop-curtain {
   position: absolute;
   inset: 6px;
@@ -410,7 +403,6 @@ body {
   50% { transform: translateY(0.8px) scaleY(1.03); }
 }
 
-/* Pomodoro Focus Headband Strip */
 .focus-headband {
   position: absolute;
   top: 0;
@@ -430,7 +422,6 @@ body {
   transform: scaleX(1);
 }
 
-/* Music Headphone Arcs */
 .music-ear-arc {
   position: absolute;
   top: 8px;
@@ -461,7 +452,6 @@ body {
   transform: translateX(0);
 }
 
-/* Living Mochi Eyes, Styles, Props & Blush */
 .mochi-face {
   position: relative;
   display: flex;
@@ -526,7 +516,6 @@ body {
   transition: transform 0.16s ease, height 0.12s ease, border-radius 0.12s ease;
 }
 
-/* Eye Style Variants */
 .mochibar[data-eye-style="sleepy"] .mochi-eye {
   height: 2px;
   width: 6px;
@@ -600,7 +589,6 @@ body {
   filter: blur(0.6px);
 }
 
-/* Telemetry: Battery Ring + Clock + Micro EQ */
 .resting-telemetry {
   display: flex;
   align-items: center;
@@ -710,7 +698,6 @@ body {
   pointer-events: auto;
 }
 
-/* Top Shared Status Bar */
 .notch-header {
   display: flex;
   align-items: center;
@@ -791,7 +778,6 @@ body {
   color: var(--accent);
 }
 
-/* Inline Spotlight / Quick-Drop Bar */
 .spotlight-drawer {
   max-height: 0;
   overflow: hidden;
@@ -844,7 +830,7 @@ body {
 }
 
 /* ==========================================================================
-   HORIZONTAL CAROUSEL STAGE
+   HORIZONTAL CAROUSEL STAGE (Strictly Isolated Section Viewport)
    ========================================================================== */
 
 .carousel-stage {
@@ -868,14 +854,14 @@ body {
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  z-index: 10;
+  z-index: 12;
   border-radius: 8px;
   transition: color 0.18s ease, background 0.18s ease, transform 0.15s var(--spring-fluid);
 }
 
 .nav-chevron:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .nav-chevron:active {
@@ -883,25 +869,26 @@ body {
 }
 
 .nav-chevron.prev {
-  left: -10px;
+  left: -8px;
 }
 
 .nav-chevron.next {
-  right: -10px;
+  right: -8px;
 }
 
 .slides-viewport {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  padding: 0 12px;
+  padding: 0;
+  position: relative;
 }
 
 .slides-track {
   display: flex;
   width: 100%;
   height: 100%;
-  transition: transform 0.36s var(--ease-smooth);
+  transition: transform 0.34s var(--ease-smooth);
   will-change: transform;
 }
 
@@ -909,14 +896,25 @@ body {
   flex: 0 0 100%;
   width: 100%;
   min-width: 100%;
+  max-width: 100%;
   height: 100%;
+  padding: 0 15px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.slide-panel.is-current {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* ==========================================================================
-   LAYER 3: MODULAR WIDGETS (1-Slot, 2-Slot, or 3-Slot Borderless Grid)
+   LAYER 3: MODULAR WIDGETS (12 Customizable Widgets)
    ========================================================================== */
 
 .widgets-grid {
@@ -938,7 +936,7 @@ body {
 .widget-tile {
   background: var(--notch-card);
   border-radius: 16px;
-  padding: 11px 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -950,7 +948,7 @@ body {
   background: var(--notch-card-hover);
 }
 
-/* World Clock */
+/* 1. World Clock */
 .wc-list {
   display: flex;
   flex-direction: column;
@@ -1003,9 +1001,8 @@ body {
   font-size: 13px;
 }
 
-/* Live Weather Tile */
+/* 2. Live Weather */
 .weather-tile {
-  position: relative;
   background: linear-gradient(145deg, rgba(56, 189, 248, 0.14), rgba(30, 41, 59, 0.25));
 }
 
@@ -1049,13 +1046,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Focus Pomodoro & Hydration */
-.pomo-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
+/* 3. Focus Pomodoro & Hydration */
 .pomo-top {
   display: flex;
   align-items: center;
@@ -1152,7 +1143,7 @@ body {
   transform: scale(0.92);
 }
 
-/* Mini Calculator */
+/* 4. Mini Calculator */
 .calc-tile {
   padding: 8px 9px;
   gap: 5px;
@@ -1212,7 +1203,7 @@ body {
   color: #050507;
 }
 
-/* Quick Sticky Note Widget */
+/* 5. Quick Sticky Note */
 .note-tile {
   padding: 9px 11px;
   background: linear-gradient(155deg, rgba(250, 204, 21, 0.11), rgba(255, 255, 255, 0.04));
@@ -1235,7 +1226,7 @@ body {
   color: var(--text-muted);
 }
 
-/* Event Countdown Widget */
+/* 6. Event Countdown */
 .countdown-tile {
   background: linear-gradient(145deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.08));
 }
@@ -1250,7 +1241,7 @@ body {
 }
 
 .cd-big {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -1262,6 +1253,275 @@ body {
   color: var(--text-secondary);
 }
 
+/* 7. System Telemetry Widget */
+.sysmon-tile {
+  gap: 5px;
+}
+
+.sys-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.sys-badge {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(48, 209, 88, 0.16);
+  color: var(--accent);
+}
+
+.sys-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sys-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sys-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sys-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.sys-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.5s ease;
+}
+
+/* 8. FX Currency Converter Widget */
+.fx-tile {
+  gap: 5px;
+}
+
+.fx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  padding: 4px 7px;
+}
+
+.fx-input {
+  width: 68px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-select {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  outline: none;
+  cursor: pointer;
+}
+
+.fx-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: var(--text-secondary);
+}
+
+/* 9. Daily Habits & Streak Widget */
+.habit-tile {
+  gap: 5px;
+}
+
+.habit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.habit-streak {
+  font-size: 9.5px;
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.habit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  flex: 1;
+}
+
+.habit-btn {
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 6px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.habit-btn.is-done {
+  background: rgba(48, 209, 88, 0.18);
+  color: var(--accent);
+}
+
+/* 10. 4-7-8 Calm Breathing Widget */
+.breathe-tile {
+  align-items: center;
+  text-align: center;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.16), rgba(255, 255, 255, 0.03));
+}
+
+.breathe-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.8), rgba(139, 92, 246, 0.35));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  transition: transform 1s ease-in-out;
+}
+
+.breathe-orb.is-inhale {
+  transform: scale(1.22);
+}
+
+.breathe-orb.is-exhale {
+  transform: scale(0.84);
+}
+
+.breathe-phase {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* 11. Color & Screen EyeDropper Widget */
+.color-tile {
+  gap: 6px;
+}
+
+.color-preview-bar {
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  font-family: "SF Mono", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.color-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.swatch-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+}
+
+/* 12. Mandarin & Zhuyin Flash Card Widget */
+.zh-tile {
+  gap: 3px;
+}
+
+.zh-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.zh-hanzi {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.zh-zhuyin {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.zh-pinyin {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.zh-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.zh-meaning {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ==========================================================================
    SLIDE 1: MUSIC & SYNCED LYRICS
    ========================================================================== */
@@ -1271,7 +1531,7 @@ body {
   flex-direction: column;
   justify-content: space-between;
   height: 132px;
-  padding: 2px 4px;
+  padding: 2px 2px;
 }
 
 .music-top-row {
@@ -1435,7 +1695,6 @@ body {
   margin-top: 2px;
 }
 
-/* Synced Lyrics Feed (Isolated Vertical Scroll) */
 .lyrics-feed {
   position: relative;
   display: flex;
@@ -1466,7 +1725,6 @@ body {
   color: var(--text-primary);
 }
 
-/* Timeline Scrubber */
 .scrubber-row {
   display: flex;
   align-items: center;
@@ -1510,7 +1768,6 @@ body {
   transform: scale(1.25);
 }
 
-/* Transport Controls */
 .transport-row {
   display: flex;
   align-items: center;
@@ -1518,7 +1775,7 @@ body {
 }
 
 .transport-side {
-  width: 88px;
+  width: 96px;
   display: flex;
   align-items: center;
 }
@@ -1628,7 +1885,7 @@ body {
 }
 
 .todo-ratio {
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -1636,15 +1893,26 @@ body {
 }
 
 .todo-caption {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-secondary);
-  margin-top: 4px;
+  margin-top: 3px;
+}
+
+.todo-filter-row {
+  display: flex;
+  gap: 3px;
+  margin-top: 7px;
+}
+
+.todo-filter-row .mini-chip-action.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--text-primary);
 }
 
 .todo-actions {
   display: flex;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .pill-btn {
@@ -1923,7 +2191,13 @@ body {
   height: 132px;
 }
 
+.clip-top-bars {
+  display: flex;
+  gap: 6px;
+}
+
 .clip-bar-form {
+  flex: 1;
   display: flex;
   gap: 6px;
   background: var(--notch-card);
@@ -1933,6 +2207,7 @@ body {
 
 .clip-bar-form input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
@@ -1947,8 +2222,19 @@ body {
   color: var(--text-primary);
   font-size: 10.5px;
   font-weight: 600;
-  padding: 3px 10px;
+  padding: 3px 9px;
   cursor: pointer;
+}
+
+.clip-search-input {
+  width: 92px;
+  background: var(--notch-card);
+  border: none;
+  border-radius: 11px;
+  padding: 4px 9px;
+  color: var(--text-primary);
+  font-size: 11px;
+  outline: none;
 }
 
 .clip-scroll {
@@ -2271,7 +2557,6 @@ body {
   margin-top: 1px;
 }
 
-/* Form Inputs inside Settings */
 .settings-select,
 .settings-input {
   background: #1c1c1e;
@@ -2301,7 +2586,6 @@ body {
   accent-color: var(--accent);
 }
 
-/* iOS Green Toggle */
 .ios-switch {
   position: relative;
   width: 40px;
@@ -2462,7 +2746,6 @@ body {
   font-size: 11px;
 }
 
-/* Preview Modal */
 .preview-dialog {
   position: relative;
   width: 440px;
